@@ -1,0 +1,35 @@
+# --- Core GUI + bridge -------------------------------------------------
+PyQt6>=6.6,<7
+pynput>=1.7.6
+
+# --- Eye tracking (OpenCV + MediaPipe FaceMesh) ------------------------
+opencv-python>=4.8
+mediapipe>=0.10.14
+numpy>=1.24
+
+# --- Voice layer (offline Vosk STT + microphone capture) ---------------
+vosk>=0.3.45
+sounddevice>=0.4.10
+
+# --- Screen reader TTS -------------------------------------------------
+pyttsx3>=2.90
+
+# --- Optional native accessibility backends ----------------------------
+# Install the one for your OS if you want native (not Qt-fallback) reading:
+#   Windows: comtypes>=1.2.0
+#   Linux:   pyatspi (system package: python3-pyatspi or pip install pyatspi)
+#   macOS:   pyobjc-framework-ApplicationServices>=9.0
+
+# --- Optional heavy AI/CV extensions -----------------------------------
+# Only needed if you replace the FaceMesh estimator with a custom torch model:
+#   torch>=2.0
+#   torchvision>=0.15
+
+# --- Optional local OCR fallback (App Controls) --------------------------
+# Also install the Tesseract binary and language data, e.g. on Debian/Ubuntu:
+#   sudo apt install tesseract-ocr tesseract-ocr-bos tesseract-ocr-hrv tesseract-ocr-srp
+# On Windows use the UB Mannheim installer and select the same languages.
+#   pytesseract>=0.3.10
+
+# --- Development / tests ------------------------------------------------
+# pytest>=7.4

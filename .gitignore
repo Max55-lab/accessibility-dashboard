@@ -1,0 +1,60 @@
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+
+# --- Virtual environments -------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+.pyenv/
+
+# --- Models (downloaded at runtime, ~75 MB) -------------------------------
+# Vosk STT models and the MediaPipe FaceLandmarker task file are fetched by
+# the user, not committed. Keep the folder itself tracked.
+assets/models/*
+!assets/models/.gitkeep
+
+# --- Local user data written by the app (privacy: never publish) ----------
+assets/apps.json
+assets/audit.jsonl
+assets/context_profiles.json
+assets/user_profiles.json
+assets/face_profiles.json
+assets/tasks.json
+assets/form_values.json
+assets/voice_adapt.json
+assets/gaze_words.json
+assets/routines.json
+assets/demo_capture.avi
+assets/recordings/
+
+# --- Runtime output -------------------------------------------------------
+*.log
+accessibility_dashboard.log
+
+# --- Editors / OS ---------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Unrelated local scratch project (not part of this project) -----------
+# A separate Nuxt/MiniShop course app lives in the same folder.
+app.vue
+components/
+composables/
+pages/

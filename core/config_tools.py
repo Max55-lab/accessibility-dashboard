@@ -1,0 +1,161 @@
+"""Validation and import/export for ``config.json``.
+
+A malformed hand-edited config should produce a readable list of problems
+instead of a half-broken application.  Validation is intentionally lightweight
+(type checks and cross-field checks) and has no third-party dependencies.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any, Dict, List
+
+KNOWN_MODULES = {
+    "eye", "voice", "reader", "switch", "app_bridge", "app_control",
+}
+
+
+def validate_config(config: Dict[str, Any]) -> List[str]:
+    """Return human-readable problems; an empty list means the config is OK."""
+
+    problems: List[str] = []
+    if not isinstance(config, dict):
+        return ["Root configuration must be a JSON object"]
+
+    for section in ("general", "hotkeys", "modules", "routines"):
+        if section in config and not isinstance(config[section], dict):
+            problems.append(f"'{section}' must be an object")
+
+    hotkeys = config.get("hotkeys", {})
+    if isinstance(hotkeys, dict):
+        from core.hotkey_manager import normalize_hotkey
+
+        seen: Dict[frozenset[str], str] = {}
+        for action, spec in hotkeys.items():
+            if not isinstance(spec, str) or not spec.strip():
+                continue
+            try:
+                combo = normalize_hotkey(spec)
+            except ValueError as exc:
+                problems.append(f"hotkey '{action}': {exc}")
+                continue
+            if combo in seen:
+                problems.append(f"hotkey conflict: '{action}' duplicates '{seen[combo]}'")
+            else:
+                seen[combo] = action
+
+    modules = config.get("modules", {})
+    if isinstance(modules, dict):
+        for module_id, settings in modules.items():
+            if module_id not in KNOWN_MODULES:
+                problems.append(f"unknown module '{module_id}' (external plugins may still use it)")
+            if not isinstance(settings, dict):
+                problems.append(f"module '{module_id}' settings must be an object")
+
+    general = config.get("general", {})
+    if isinstance(general, dict):
+        timeout = general.get("idle_timeout_s", 300)
+        if not isinstance(timeout, (int, float)) or float(timeout) < 5:
+            problems.append("'idle_timeout_s' must be at least 5 seconds")
+        for key in (
+            "face_profiles_enabled",
+            "face_recognize_on_start",
+            "face_confirm_on_start",
+        ):
+            if key in general and not isinstance(general[key], bool):
+                problems.append(f"'{key}' must be true or false")
+        if "face_match_threshold" in general:
+            value = general["face_match_threshold"]
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not 0.80 <= float(value) <= 0.999
+            ):
+                problems.append("'face_match_threshold' must be between 0.80 and 0.999")
+        if "face_samples" in general:
+            value = general["face_samples"]
+            if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 15:
+                problems.append("'face_samples' must be between 1 and 15")
+
+    return problems
+
+
+def load_config_file(path: str | Path) -> Dict[str, Any]:
+    """Read a JSON config file with a clear error on failure."""
+
+    path = Path(path).expanduser()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Configuration file must contain a JSON object")
+    return data
+
+
+def export_config(path: str | Path, config: Dict[str, Any]) -> None:
+    """Atomically write a config to ``path`` (shareable backup)."""
+
+    path = Path(path).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(path.suffix + ".tmp")
+    temp.write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(temp, path)
+
+
+def import_config(path: str | Path) -> Dict[str, Any]:
+    """Load and validate a config; raises ``ValueError`` with all problems."""
+
+    config = load_config_file(path)
+    problems = validate_config(config)
+    if problems:
+        raise ValueError("; ".join(problems))
+    return config
+
+
+# ----------------------------------------------------------------------
+# Profile bundle (UC-10): settings + local profiles in one shareable file.
+# ----------------------------------------------------------------------
+def export_bundle(
+    path: str | Path,
+    config: Dict[str, Any],
+    profiles: Dict[str, Any] | None = None,
+    users: Dict[str, Any] | None = None,
+) -> None:
+    """Package configuration, per-app and per-person profiles into one file."""
+
+    bundle = {
+        "format": "accessibility-dashboard-bundle",
+        "version": 2,
+        "config": config,
+        "profiles": profiles or {},
+        "users": users or {},
+    }
+    export_config(path, bundle)
+
+
+def import_bundle(path: str | Path) -> tuple[Dict[str, Any], Dict[str, Any]]:
+    """Read a bundle; raises ``ValueError`` when its config is invalid."""
+
+    data = load_config_file(path)
+    if data.get("format") != "accessibility-dashboard-bundle":
+        raise ValueError("This file is not an Accessibility Dashboard profile bundle")
+    config = data.get("config")
+    if not isinstance(config, dict):
+        raise ValueError("Bundle is missing its 'config' object")
+    problems = validate_config(config)
+    if problems:
+        raise ValueError("; ".join(problems))
+    profiles = data.get("profiles", {})
+    if not isinstance(profiles, dict):
+        raise ValueError("Bundle 'profiles' must be an object")
+    return config, profiles
+
+
+def read_bundle_users(path: str | Path) -> Dict[str, Any]:
+    """Per-person profiles from a bundle; older v1 bundles simply return {}."""
+
+    data = load_config_file(path)
+    if data.get("format") != "accessibility-dashboard-bundle":
+        raise ValueError("This file is not an Accessibility Dashboard profile bundle")
+    users = data.get("users", {})
+    return users if isinstance(users, dict) else {}

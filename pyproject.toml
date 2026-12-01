@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "accessibility-dashboard"
+version = "1.0.0"
+description = "Modular cross-platform hub for open-source assistive technology"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+classifiers = [
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Accessibility",
+]
+authors = [{ name = "Accessibility Dashboard contributors" }]
+dependencies = [
+    "PyQt6>=6.6,<7",
+    "pynput>=1.7.6",
+    "opencv-python>=4.8",
+    "mediapipe>=0.10.14",
+    "numpy>=1.24",
+    "vosk>=0.3.45",
+    "sounddevice>=0.4.10",
+    "pyttsx3>=2.90",
+]
+
+[project.optional-dependencies]
+native = [
+    "comtypes>=1.2.0; sys_platform == 'win32'",
+    "pyobjc-framework-ApplicationServices>=9.0; sys_platform == 'darwin'",
+]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+accessibility-dashboard = "main:main"
+
+# Third-party adapters register themselves with:
+#   [project.entry-points."accessibility_dashboard.modules"]
+#   my_adapter = my_package.adapter:MyAdapter
+# The factory signature must be ``factory(bus, config_dict)``.
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["core*", "modules*", "ui*"]
+exclude = ["tests*"]
+
+[tool.setuptools.package-data]
+"modules.eye_tracker" = ["*.task"]
