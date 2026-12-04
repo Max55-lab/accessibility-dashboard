@@ -212,7 +212,8 @@ def load_config(path: Path) -> Dict[str, Any]:
         if not candidate.exists():
             continue
         try:
-            user_config = json.loads(candidate.read_text(encoding="utf-8"))
+            # ``utf-8-sig`` tolerates a BOM added by Notepad/other editors.
+            user_config = json.loads(candidate.read_text(encoding="utf-8-sig"))
         except (json.JSONDecodeError, OSError, ValueError) as exc:
             print(f"Warning: ignoring invalid config {candidate}: {exc}", file=sys.stderr)
             continue
@@ -535,7 +536,7 @@ def save_config(path: Path, config: Dict[str, Any]) -> None:
         backup = path.with_suffix(path.suffix + ".bak")
         if path.exists():
             try:
-                backup.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+                backup.write_text(path.read_text(encoding="utf-8-sig"), encoding="utf-8")
             except OSError:
                 pass  # backup is best-effort; atomic replace still proceeds
         temp = path.with_suffix(".tmp")

@@ -333,6 +333,18 @@ class LastKnownGoodConfigTests(unittest.TestCase):
             self.assertIn("bs-BA", cfg.with_suffix(".json.bak").read_text(encoding="utf-8"))
             self.assertIn("en", cfg.read_text(encoding="utf-8"))
 
+    def test_utf8_bom_config_is_accepted(self) -> None:
+        import main as app_main
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / "config.json"
+            # Windows editors (Notepad, some PowerShell versions) add a BOM.
+            cfg.write_text(
+                json.dumps({"general": {"language": "en"}}), encoding="utf-8-sig"
+            )
+            loaded = app_main.load_config(cfg)
+            self.assertEqual(loaded["general"]["language"], "en")
+
 
 if __name__ == "__main__":
     unittest.main()
