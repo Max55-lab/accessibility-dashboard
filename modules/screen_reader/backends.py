@@ -54,6 +54,15 @@ class AccessibilityBackend:
 
     name = "base"
 
+    def availability(self) -> tuple[bool, str]:
+        """Capability probe: ``(ok, actionable_message)``; never raises.
+
+        Distinguishes "module discovered" from "feature actually works" so the
+        UI can show *ready* vs *setup required* / *permission required*.
+        """
+
+        return False, "Capability probing is not implemented for this backend."
+
     def describe_focused(self) -> Optional[AccessibilityElement]:
         raise NotImplementedError
 
@@ -85,6 +94,16 @@ class QtFallbackBackend(AccessibilityBackend):
 
     def __init__(self) -> None:
         self._original_styles: Dict[int, tuple[Any, str]] = {}
+
+    def availability(self) -> tuple[bool, str]:
+        try:
+            from PyQt6.QtWidgets import QApplication
+
+            if QApplication.instance() is not None:
+                return True, "Qt fallback available."
+        except Exception as exc:
+            return False, f"Qt not ready: {exc}"
+        return False, "Qt application is not running yet."
 
     def _app(self) -> Any:
         from PyQt6.QtWidgets import QApplication
@@ -226,6 +245,11 @@ class WindowsUIABackend(AccessibilityBackend):
 
     name = "uia"
 
+    def availability(self) -> tuple[bool, str]:
+        if self._uia is None:
+            return False, "Windows UI Automation is not initialized."
+        return True, "Windows UI Automation ready."
+
     def __init__(self) -> None:
         self._uia: Any = None
         self._client: Any = None
@@ -343,6 +367,18 @@ class LinuxATSPIBackend(AccessibilityBackend):
 
     name = "atspi"
 
+    def availability(self) -> tuple[bool, str]:
+        try:
+            desktop = self._atspi.Registry.getDesktop(0)
+            apps = [a for a in desktop]
+            return True, f"AT-SPI ready ({len(apps)} apps)."
+        except Exception as exc:
+            return (
+                False,
+                f"AT-SPI registry unreachable ({exc}). Enable accessibility / "
+                "install python3-pyatspi.",
+            )
+
     def __init__(self) -> None:
         try:
             import pyatspi  # type: ignore
@@ -364,16 +400,56 @@ class LinuxATSPIBackend(AccessibilityBackend):
             name, role, rect = (str(getattr(obj, "name", "") or ""), "", (0, 0, 0, 0))
         return AccessibilityElement(name, role, "", rect, obj, backend_name)
 
-    def _walk(self, obj: Any, depth: int = 0) -> List[Any]:
-        if depth > 6:
-            return []
-        found: List[Any] = []
+    # Safe action names that count as "activation"; never guess action 0.
+    _SAFE_ACTIONS = ("click", "press", "activate", "jump", "open")
+
+    @staticmethod
+    def _children(obj: Any) -> List[Any]:
+        """Children of an AT-SPI node, robust to partially-broken providers."""
+
         try:
-            for child in obj:
-                found.append(child)
-                found.extend(self._walk(child, depth + 1))
+            count = int(getattr(obj, "childCount", 0) or 0)
         except Exception:
-            pass
+            count = 0
+        out: List[Any] = []
+        if count and hasattr(obj, "getChildAtIndex"):
+            for i in range(max(0, count)):
+                try:
+                    child = obj.getChildAtIndex(i)
+                except Exception:
+                    continue
+                if child is not None:
+                    out.append(child)
+        if not out:
+            try:
+                out = [c for c in obj if c is not None]
+            except Exception:
+                out = []
+        return out
+
+    def _walk(
+        self,
+        obj: Any,
+        depth: int = 0,
+        _seen: Optional[set] = None,
+        _max_depth: int = 18,
+        _max_total: int = 500,
+    ) -> List[Any]:
+        """Robust depth-first walk; bounded depth + total, cycle-safe."""
+
+        if obj is None:
+            return []
+        seen = _seen if _seen is not None else set()
+        if id(obj) in seen:
+            return []
+        seen.add(id(obj))
+        found: List[Any] = [obj]
+        if depth >= _max_depth or len(found) >= _max_total:
+            return found
+        for child in self._children(obj):
+            if len(found) >= _max_total:
+                break
+            found.extend(self._walk(child, depth + 1, seen, _max_depth, _max_total - len(found)))
         return found
 
     def describe_focused(self) -> Optional[AccessibilityElement]:
@@ -395,20 +471,64 @@ class LinuxATSPIBackend(AccessibilityBackend):
         return self.describe_focused()
 
     def elements(self) -> List[AccessibilityElement]:
+        """Walk the *active* window first; fall back to all apps."""
+
         try:
             desktop = self._atspi.Registry.getDesktop(0)
             objects: List[Any] = []
-            for app in desktop:
-                objects.extend(self._walk(app))
+            active = self._active_window(desktop)
+            if active is not None:
+                objects.extend(self._walk(active))
+            else:
+                for app in desktop:
+                    objects.extend(self._walk(app))
             return [self._wrap(o, self.name) for o in objects[:200]]
         except Exception:
             return []
 
-    def activate(self, element: AccessibilityElement) -> None:
+    def _active_window(self, desktop: Any) -> Any:
+        """The top-level window with STATE_ACTIVE, if any."""
+
         try:
-            element.handle.queryAction().doAction(0)
+            active_state = self._atspi.STATE_ACTIVE
         except Exception:
-            pass
+            active_state = None
+        if active_state is None:
+            return None
+        for app in desktop:
+            for child in self._children(app):
+                try:
+                    states = child.getState().getStates()
+                except Exception:
+                    continue
+                if active_state in states:
+                    return child
+        return None
+
+    def activate(self, element: AccessibilityElement) -> None:
+        """Activate via a *safe named* AT-SPI action; never guess action 0.
+
+        Raises ``AccessibilityError`` if no safe activation action exists, so
+        the caller (``ActionExecutor``) reports failure instead of silently
+        pressing an unknown action.
+        """
+
+        handle = getattr(element, "handle", None)
+        if handle is None:
+            raise AccessibilityError(f"No AT-SPI handle for '{element.label}'.")
+        try:
+            action = handle.queryAction()
+            names = [str(action.getName(i) or "").lower() for i in range(int(action.nActions))]
+        except Exception as exc:
+            raise AccessibilityError(f"No activation action for '{element.label}'.") from exc
+        for preferred in self._SAFE_ACTIONS:
+            if preferred in names:
+                action.doAction(names.index(preferred))
+                return
+        raise AccessibilityError(
+            f"'{element.label}' exposes no safe activation action "
+            f"(has {names or 'none'}); not guessing."
+        )
 
     def highlight(self, element: AccessibilityElement) -> None:
         return None
@@ -421,6 +541,20 @@ class MacAXBackend(AccessibilityBackend):
     """Uses the system-wide AXUIElement API (requires pyobjc + TCC permission)."""
 
     name = "ax"
+
+    def availability(self) -> tuple[bool, str]:
+        try:
+            from ApplicationServices import AXIsProcessTrusted  # type: ignore
+
+            if not AXIsProcessTrusted():
+                return (
+                    False,
+                    "Grant Accessibility permission: System Settings > "
+                    "Privacy & Security > Accessibility.",
+                )
+            return True, "macOS Accessibility (AX) ready."
+        except Exception as exc:
+            return False, f"AX unavailable: {exc}"
 
     def __init__(self) -> None:
         try:

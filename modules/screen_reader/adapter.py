@@ -220,6 +220,28 @@ class ScreenReader(ModuleBase):
             return self.external.status()
         return {"delegate": "off", "backend": "stopped", "external": False}
 
+    def health(self) -> Dict[str, Any]:
+        """Lifecycle + a capability probe (ready vs setup/permission required)."""
+
+        base = super().health()
+        backend_name = self.backend.name if self.backend is not None else "none"
+        available, message = (False, "No backend.")
+        if self.backend is not None:
+            try:
+                available, message = self.backend.availability()
+            except Exception as exc:  # probing must never crash the panel
+                available, message = False, f"Capability probe failed: {exc}"
+        base.update(
+            {
+                "backend": backend_name,
+                "available": available,
+                "availability_message": message,
+                "fallback_reason": getattr(self.backend, "fallback_reason", ""),
+                "speech": self.speech_status(),
+            }
+        )
+        return base
+
     # Bus-driven requests let other modules (e.g. Switch Access) speak without
     # importing the ScreenReader class.
     def _on_read_request(self, topic: str, payload: Any) -> None:

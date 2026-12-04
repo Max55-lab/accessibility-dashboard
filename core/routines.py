@@ -58,12 +58,14 @@ class RoutineManager:
         self._check_interval = max(1.0, float(check_interval_s))
         self._last_run: Dict[str, str] = {}
         self._stop = threading.Event()
+        self._cancelled = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._unsubscribe = (
             bus.subscribe("routine.save", self._on_save),
             bus.subscribe("routine.delete", self._on_delete),
             bus.subscribe("routine.toggle", self._on_toggle),
             bus.subscribe("routine.run", self._on_run),
+            bus.subscribe("routine.stop", lambda topic, payload: self.cancel()),
             bus.subscribe("app.focused", self._on_focused),
         )
         self.publish_list()
@@ -168,6 +170,11 @@ class RoutineManager:
     # ------------------------------------------------------------------
     # Execution
     # ------------------------------------------------------------------
+    def cancel(self) -> None:
+        """Cancel any in-progress routine (used by emergency stop)."""
+
+        self._cancelled.set()
+
     def run(self, name: str, background: bool = True) -> int:
         routine = self.get(name)
         if routine is None:
@@ -190,7 +197,10 @@ class RoutineManager:
         self._last_run[key] = datetime.now().strftime("%Y-%m-%d")
         self.bus.publish("routine.state", {"name": label, "running": True, "steps": len(steps)})
         executed = 0
+        self._cancelled.clear()
         for step in steps:
+            if self._cancelled.is_set():
+                break  # emergency stop / cancel
             try:
                 self._execute_step(step)
                 executed += 1

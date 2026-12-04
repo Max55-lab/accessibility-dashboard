@@ -216,21 +216,34 @@ class AppControl(ModuleBase):
         return " ".join(value.split()).casefold()
 
     def resolve(self, name: str) -> Optional[Any]:
-        """Find a control by spoken/visible name: exact, prefix, then substring."""
+        """Find a control by spoken/visible name; **reject ambiguity**.
+
+        Matching order: unique exact, then unique prefix, then unique
+        substring.  Requires ``len >= 2`` and returns ``None`` when a stage
+        yields **more than one** candidate (never silently picks the first,
+        which is what makes voice/eye activation mis-fire).  Falls back to the
+        next stage only when a stage is empty.
+        """
 
         needle = self._normalize(name)
-        if not needle:
+        if len(needle) < 2:
             return None
         candidates = self.elements(int(self.effective_settings().get("search_limit", 200)))
-        for element in candidates:
-            if self._normalize(getattr(element, "label", "")) == needle:
-                return element
-        for element in candidates:
-            if self._normalize(getattr(element, "label", "")).startswith(needle):
-                return element
-        for element in candidates:
-            if needle in self._normalize(getattr(element, "label", "")):
-                return element
+        labels = [(element, self._normalize(getattr(element, "label", ""))) for element in candidates]
+
+        exact = [element for element, label in labels if label == needle]
+        if len(exact) == 1:
+            return exact[0]
+        if len(exact) > 1:
+            return None
+        prefix = [element for element, label in labels if label.startswith(needle)]
+        if len(prefix) == 1:
+            return prefix[0]
+        if len(prefix) > 1:
+            return None
+        substring = [element for element, label in labels if needle in label]
+        if len(substring) == 1:
+            return substring[0]
         return None
 
     # ------------------------------------------------------------------

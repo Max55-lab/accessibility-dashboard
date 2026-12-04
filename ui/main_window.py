@@ -695,12 +695,26 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------------
     def emergency_stop(self) -> None:
-        """Immediately stop modules and lock every further input injection."""
+        """Immediately stop modules and lock every further input injection.
+
+        Cancels in-flight automation (routines + simulation) and clears any
+        pending confirmation; never disables OS security or other assistive
+        technology.
+        """
 
         self.manager.stop_all()
+        routines = self.services.get("routines")
+        if routines is not None and hasattr(routines, "cancel"):
+            routines.cancel()
+        simulation = self.services.get("simulation")
+        if simulation is not None and hasattr(simulation, "stop"):
+            simulation.stop()
+        self.bus.publish("routine.stop", {})
+        self.bus.publish("simulation.stop", {})
         guard = self.services.get("safety_guard")
         if guard is not None:
-            guard.lock(True)
+            guard.lock(True)  # also clears pending confirmation/retry
+        self.bus.publish("safety.cancelled", {})
         self.bus.publish(
             "reader.say", {"text": "Emergency stop. Input is locked.", "critical": True}
         )

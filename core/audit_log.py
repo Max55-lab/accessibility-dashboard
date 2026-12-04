@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 from core.event_bus import EventBus
+from core.redaction import redact
 
 AUDITED_TOPICS: tuple[str, ...] = (
     "action.executed",
@@ -45,7 +46,8 @@ class AuditLog:
     def _record(self, topic: str, payload: Any) -> None:
         import time
 
-        entry = {"topic": topic, "time": round(time.time(), 3), "payload": payload}
+        # Privacy: never persist typed secrets, transcripts or credentials.
+        entry = {"topic": topic, "time": round(time.time(), 3), "payload": redact(payload)}
         line = json.dumps(entry, ensure_ascii=False, default=str)
         with self._lock:
             try:

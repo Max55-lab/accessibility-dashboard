@@ -174,7 +174,9 @@ class SafetyGuard:
                 message = f"Action is blocked by the local policy: {description}"
                 self.bus.warning("Safety", message)
                 self.bus.publish("reader.say", {"text": message, "critical": True})
-                self.bus.publish("safety.blocked", {"description": description})
+                from core.redaction import safe_description as _safe_desc
+
+                self.bus.publish("safety.blocked", {"description": _safe_desc(description)})
                 return False
             if not self.requires_confirmation(description):
                 return True
@@ -186,9 +188,13 @@ class SafetyGuard:
             self._pending = description
             self._pending_retry = retry
 
+        # Published payload is redacted for any typed content; matching +
+        # pending/retry above used the original description.
+        from core.redaction import safe_description
+
         self.bus.publish(
             "safety.confirm",
-            {"description": description, "action": "confirm_or_cancel"},
+            {"description": safe_description(description), "action": "confirm_or_cancel"},
         )
         self.bus.publish("reader.say", {"text": f"Confirm: {description}. Say confirm or cancel."})
         return False

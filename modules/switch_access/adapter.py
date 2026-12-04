@@ -219,24 +219,59 @@ class SwitchAccess(ModuleBase):
         return self._paused
 
     def select(self) -> None:
-        """Activate the highlighted target (called by the switch or GUI)."""
+        """Activate the highlighted target (called by the switch or GUI).
+
+        System-level activation is routed through the **one shared
+        ActionExecutor** (``SafetyGuard`` + dry-run + verification + undo +
+        history + audit).  Nothing is activated while input is emergency-
+        locked, and we never call a raw backend/``handle.click()`` to bypass
+        those guarantees (this adapter's own ADR rule 3).
+        """
 
         target = self._current()
         if target is None:
             return
-        payload = {"index": target.get("index", 0), "label": str(target.get("label", ""))}
+        label = str(target.get("label", ""))
+        payload = {"index": target.get("index", 0), "label": label}
         self.emit("switch.select", payload)
         self._confirm_pending()
+
+        guard = SERVICES.get("safety_guard")
+        executor = SERVICES.get("action_executor")
         try:
-            element, backend = target.get("element"), target.get("backend")
-            if element is not None and backend is not None:
-                backend.activate(element)
-            callback = target.get("callback")
-            if callable(callback):
-                callback()
-            handle = target.get("handle")
-            if handle is not None and hasattr(handle, "click"):
-                handle.click()
+            if guard is not None and getattr(guard, "locked", False):
+                message = "Input is locked (emergency stop); activation blocked."
+                self.bus.warning("Switch Access", message)
+                self.bus.publish("reader.say", {"text": message, "critical": True})
+                if self.effective_settings().get("pause_on_select"):
+                    self.pause(True)
+                return
+
+            element = target.get("element")
+            if element is not None and executor is not None:
+                executor.execute(
+                    "invoke",
+                    module=self.module_id,
+                    element=element,
+                    expect=label,
+                    description=f"Switch select {label}".strip(),
+                )
+            elif element is not None:
+                # No shared executor registered: do NOT bypass safety.
+                self.bus.warning(
+                    "Switch Access",
+                    "ActionExecutor unavailable; activation skipped for safety.",
+                )
+            else:
+                # GUI-supplied pure callbacks aren't system-level input
+                # injection, but they are still gated by safety and the lock.
+                callback = target.get("callback")
+                handle = target.get("handle")
+                allowed = guard is None or guard.allow(f"Switch select {label}".strip())
+                if allowed and callable(callback):
+                    callback()
+                if allowed and handle is not None and hasattr(handle, "click"):
+                    handle.click()
         except Exception as exc:
             self.bus.warning("Switch Access", f"Could not activate target: {exc}")
         if self.effective_settings().get("pause_on_select"):

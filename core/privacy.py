@@ -60,7 +60,32 @@ class PrivacyManager:
         self.consents[kind] = bool(granted)
         if isinstance(self.config, dict):
             self.config.setdefault("general", {})[f"consent_{kind}"] = bool(granted)
+        # Revoked permission disables the dependent capability safely:
+        # stop the running module that needs this device and clear its
+        # visible indicator.  (Never auto-starts anything.)
+        if not granted:
+            self._stop_dependent(kind)
         self.publish_state()
+
+    def _stop_dependent(self, kind: str) -> None:
+        module_id = {"camera": "eye", "microphone": "voice"}.get(kind)
+        if kind in self.active:
+            self.active[kind] = False
+        from core.services import SERVICES
+
+        manager = SERVICES.get("modules")
+        if manager is not None and module_id:
+            try:
+                if hasattr(manager, "stop_module"):
+                    manager.stop_module(module_id)
+            except Exception:  # never let privacy action crash the app
+                pass
+        if module_id:
+            self.bus.publish(
+                "reader.say",
+                {"text": f"Consent revoked; {module_id} stopped.", "critical": True},
+            )
+        self.bus.publish("privacy.indicator", {"kind": kind, "active": False})
 
     def set_active(self, kind: str, active: bool) -> None:
         if kind in self.active:

@@ -187,20 +187,49 @@ DEFAULT_CONFIG: Dict[str, Any] = {
 
 
 def load_config(path: Path) -> Dict[str, Any]:
-    """Load JSON config and merge it over defaults (missing keys are added)."""
+    """Load JSON config, merge over defaults, validate, keep last-known-good.
 
-    config = json.loads(json.dumps(DEFAULT_CONFIG))  # deep copy
-    if path.exists():
+    Spec: invalid configuration is validated and **not half-applied**; we try
+    the ``.bak`` copy, then fall back to safe defaults, and report problems
+    rather than silently accepting unsafe values.
+    """
+
+    from core.config_tools import validate_config
+
+    defaults = json.loads(json.dumps(DEFAULT_CONFIG))  # deep copy
+
+    def _apply(user_config: Dict[str, Any]) -> Dict[str, Any]:
+        merged = json.loads(json.dumps(defaults))
+        for section, values in user_config.items():
+            if isinstance(values, dict) and isinstance(merged.get(section), dict):
+                merged[section].update(values)
+            else:
+                merged[section] = values
+        return merged
+
+    backup = path.with_suffix(path.suffix + ".bak")
+    for candidate in (path, backup):
+        if not candidate.exists():
+            continue
         try:
-            user_config = json.loads(path.read_text(encoding="utf-8"))
-            for section, values in user_config.items():
-                if isinstance(values, dict) and isinstance(config.get(section), dict):
-                    config[section].update(values)
-                else:
-                    config[section] = values
-        except json.JSONDecodeError as exc:
-            print(f"Warning: ignoring invalid config {path}: {exc}", file=sys.stderr)
-    return config
+            user_config = json.loads(candidate.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError, ValueError) as exc:
+            print(f"Warning: ignoring invalid config {candidate}: {exc}", file=sys.stderr)
+            continue
+        if not isinstance(user_config, dict):
+            print(f"Warning: ignoring invalid config {candidate}: top level must be an object", file=sys.stderr)
+            continue
+        merged = _apply(user_config)
+        problems = validate_config(merged)
+        if problems:
+            print(f"Warning: config {candidate} has issues:", file=sys.stderr)
+            for problem in problems:
+                print(f"  - {problem}", file=sys.stderr)
+            if candidate == backup:
+                return defaults
+            continue  # try last-known-good backup, else defaults
+        return merged
+    return defaults
 
 
 def main() -> int:
@@ -502,6 +531,13 @@ def main() -> int:
 def save_config(path: Path, config: Dict[str, Any]) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
+        # Preserve last-known-good before atomically replacing.
+        backup = path.with_suffix(path.suffix + ".bak")
+        if path.exists():
+            try:
+                backup.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+            except OSError:
+                pass  # backup is best-effort; atomic replace still proceeds
         temp = path.with_suffix(".tmp")
         temp.write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
         os.replace(temp, path)
