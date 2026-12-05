@@ -33,7 +33,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from core.event_bus import EventBus
 
@@ -58,7 +58,12 @@ class RoutineManager:
         self._check_interval = max(1.0, float(check_interval_s))
         self._last_run: Dict[str, str] = {}
         self._stop = threading.Event()
+        # ``_cancelled`` is kept for the emergency-stop contract/tests.  Each
+        # individual run also gets its own event: a second routine must never
+        # clear the cancellation of a routine that is still running.
         self._cancelled = threading.Event()
+        self._cancel_lock = threading.Lock()
+        self._active_runs: Set[threading.Event] = set()
         self._thread: Optional[threading.Thread] = None
         self._unsubscribe = (
             bus.subscribe("routine.save", self._on_save),
@@ -108,14 +113,20 @@ class RoutineManager:
         ]
         self.bus.publish("routine.list", {"routines": items})
 
+    @staticmethod
+    def _key(name: str) -> str:
+        """One canonical key for save/get/delete/run (case + whitespace)."""
+
+        return " ".join(str(name or "").split()).casefold()
+
     def names(self) -> List[str]:
         return sorted(self.routines)
 
     def get(self, name: str) -> Optional[Dict[str, Any]]:
-        return self.routines.get(str(name or ""))
+        return self.routines.get(self._key(name))
 
     def save_routine(self, name: str, definition: Dict[str, Any]) -> bool:
-        key = " ".join(str(name or "").split()).casefold()
+        key = self._key(name)
         if not key:
             return False
         trigger = dict(definition.get("trigger", {}) or {})
@@ -135,7 +146,7 @@ class RoutineManager:
         return True
 
     def delete(self, name: str) -> bool:
-        key = str(name or "").casefold()
+        key = self._key(name)
         if key not in self.routines:
             return False
         del self.routines[key]
@@ -171,38 +182,74 @@ class RoutineManager:
     # Execution
     # ------------------------------------------------------------------
     def cancel(self) -> None:
-        """Cancel any in-progress routine (used by emergency stop)."""
+        """Cancel every in-progress routine (used by emergency stop)."""
 
-        self._cancelled.set()
+        with self._cancel_lock:
+            self._cancelled.set()
+            for event in self._active_runs:
+                event.set()
+
+    def _new_run(self) -> threading.Event:
+        """Register a fresh cancellation token for one routine execution."""
+
+        event = threading.Event()
+        with self._cancel_lock:
+            # A cancel issued before this run targets no routine; start clean.
+            self._cancelled.clear()
+            self._active_runs.add(event)
+        return event
+
+    def _end_run(self, event: threading.Event) -> None:
+        with self._cancel_lock:
+            self._active_runs.discard(event)
 
     def run(self, name: str, background: bool = True) -> int:
         routine = self.get(name)
         if routine is None:
             self.bus.warning("Routines", f"No routine named '{name}'")
             return 0
+        key = self._key(name)
+        event = self._new_run()
         if background:
+            def target() -> None:
+                try:
+                    self._run_sync(key, routine, event)
+                finally:
+                    self._end_run(event)
+
             thread = threading.Thread(
-                target=self._run_sync,
-                args=(str(name).casefold(), routine),
+                target=target,
                 name=f"Routine-{name}",
                 daemon=True,
             )
-            thread.start()
+            try:
+                thread.start()
+            except RuntimeError:
+                self._end_run(event)
+                raise
             return len(list(routine.get("steps", []) or []))
-        return self._run_sync(str(name).casefold(), routine)
+        try:
+            return self._run_sync(key, routine, event)
+        finally:
+            self._end_run(event)
 
-    def _run_sync(self, key: str, routine: Dict[str, Any]) -> int:
+    def _run_sync(
+        self,
+        key: str,
+        routine: Dict[str, Any],
+        cancel_event: Optional[threading.Event] = None,
+    ) -> int:
         steps = list(routine.get("steps", []) or [])
         label = str(routine.get("name") or key)
+        cancel_event = cancel_event or threading.Event()
         self._last_run[key] = datetime.now().strftime("%Y-%m-%d")
         self.bus.publish("routine.state", {"name": label, "running": True, "steps": len(steps)})
         executed = 0
-        self._cancelled.clear()
         for step in steps:
-            if self._cancelled.is_set():
+            if cancel_event.is_set():
                 break  # emergency stop / cancel
             try:
-                self._execute_step(step)
+                self._execute_step(step, cancel_event)
                 executed += 1
             except Exception as exc:  # one bad step must not abort the rest
                 self.bus.error("Routines", f"Step in '{label}' failed: {exc}", exc)
@@ -212,7 +259,9 @@ class RoutineManager:
         self.bus.publish("reader.say", {"text": f"Routine {label}: {executed} steps done."})
         return executed
 
-    def _execute_step(self, step: Dict[str, Any]) -> None:
+    def _execute_step(
+        self, step: Dict[str, Any], cancel_event: Optional[threading.Event] = None
+    ) -> None:
         kind = str(step.get("kind", "")).casefold()
         if kind == "module":
             action = str(step.get("action", "toggle")).casefold()
@@ -246,7 +295,9 @@ class RoutineManager:
                 self.bus.publish(topic, dict(payload) if isinstance(payload, dict) else {"value": payload})
         elif kind == "delay":
             seconds = max(0.0, min(60.0, float(step.get("seconds", 0))))
-            if seconds:
+            if seconds and cancel_event is not None:
+                cancel_event.wait(seconds)  # interruptible by emergency stop
+            elif seconds:
                 time.sleep(seconds)
         else:
             self.bus.warning("Routines", f"Unknown step kind: {kind}")

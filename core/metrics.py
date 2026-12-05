@@ -25,6 +25,18 @@ COUNTED_TOPICS: tuple[str, ...] = (
     "system.error",
 )
 
+#: Leading characters that spreadsheets interpret as a formula.  Task names
+#: are user-controlled, so they must not be able to execute on export.
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_safe(value: Any) -> Any:
+    """Neutralise spreadsheet formula injection without changing numbers."""
+
+    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
 
 class Metrics:
     """Collects three metrics: completion time, error count, input mix."""
@@ -161,14 +173,16 @@ class Metrics:
         for task in data["tasks"]:
             rows.append(
                 [
-                    "task:" + str(task.get("name", "task")),
+                    "task:" + str(_csv_safe(str(task.get("name", "task")))),
                     task.get("seconds", 0),
                     task.get("started", ""),
                     "",
                 ]
             )
         with target.open("w", newline="", encoding="utf-8") as handle:
-            csv.writer(handle).writerows(rows)
+            csv.writer(handle).writerows(
+                [[_csv_safe(cell) for cell in row] for row in rows]
+            )
         return len(rows)
 
     def export_json(self, path: str | Path) -> int:

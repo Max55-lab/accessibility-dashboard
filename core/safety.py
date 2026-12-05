@@ -85,6 +85,8 @@ class SafetyGuard:
         if not self.confirmation_enabled:
             with self._lock:
                 self._pending = None
+                self._pending_retry = None
+                self._cross_modal = None
 
     def requires_confirmation(self, description: str) -> bool:
         """True when the description matches a dangerous pattern."""
@@ -204,6 +206,8 @@ class SafetyGuard:
             self._locked = bool(locked)
             self._pending = None
             self._pending_retry = None
+            # A stale cross-modal request must not confirm a later action.
+            self._cross_modal = None
         message = "EMERGENCY STOP: all input injection is locked." if self._locked else "Input unlocked."
         self.bus.publish("safety.state", {"locked": self._locked, "message": message})
         self.bus.publish("reader.say", {"text": message})
@@ -231,6 +235,7 @@ class SafetyGuard:
         with self._lock:
             self._pending = None
             self._pending_retry = None
+            self._cross_modal = None
         self.bus.publish("reader.say", {"text": "Action cancelled."})
 
     def _on_lock(self, topic: str, payload: Any) -> None:
@@ -256,12 +261,16 @@ class SafetyGuard:
 
         with self._lock:
             description = self._cross_modal or self._pending
-            self._cross_modal = None
         if not description:
             return
         expected = payload.get("description") if isinstance(payload, dict) else None
         if expected and str(expected).casefold() != description.casefold():
+            # A confirmation for a different action must not consume the
+            # request that is still waiting for this one.
             return
+        with self._lock:
+            if self._cross_modal == description:
+                self._cross_modal = None
         self.bus.publish("safety.confirmed", {"description": description, "source": "cross_modal"})
 
     def _on_guest(self, topic: str, payload: Any) -> None:

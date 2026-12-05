@@ -10,10 +10,21 @@ stored.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from core.event_bus import EventBus
+
+
+def _number(value: Any, default: float) -> float:
+    """Read a persisted number without letting a corrupt file crash startup."""
+
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    return number if math.isfinite(number) else default
 
 
 class VoiceAdaptation:
@@ -25,11 +36,12 @@ class VoiceAdaptation:
         if not self.path.is_absolute():
             self.path = Path(__file__).resolve().parents[1] / self.path
         data = self._load()
-        self.threshold = float(data.get("threshold", 0.45))
+        self.threshold = max(0.05, min(0.95, _number(data.get("threshold"), 0.45)))
+        corrections = data.get("corrections")
         self.corrections: Dict[str, str] = {
-            str(k): str(v) for k, v in dict(data.get("corrections", {}) or {}).items()
-        }
-        self.samples = int(data.get("samples", 0))
+            str(k): str(v) for k, v in dict(corrections).items()
+        } if isinstance(corrections, dict) else {}
+        self.samples = max(0, int(_number(data.get("samples"), 0)))
         self._pending: Optional[str] = None
         self._unsubscribe = (
             bus.subscribe("voice.confidence", self._on_confidence),
@@ -102,7 +114,8 @@ class VoiceAdaptation:
 
     def _on_confidence(self, topic: str, payload: Any) -> None:
         if isinstance(payload, dict):
-            self.threshold = max(0.05, min(0.95, float(payload.get("threshold", self.threshold))))
+            value = _number(payload.get("threshold", self.threshold), self.threshold)
+            self.threshold = max(0.05, min(0.95, value))
             self.save()
 
     def _on_correction(self, topic: str, payload: Any) -> None:

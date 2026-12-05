@@ -601,7 +601,11 @@ def describe_step(step: Dict[str, Any]) -> str:
     if kind == "bus":
         return f"Publish: {step.get('topic', '—')}"
     if kind == "delay":
-        return f"Wait {float(step.get('seconds', 0)):g} s"
+        try:
+            seconds = float(step.get("seconds", 0))
+        except (TypeError, ValueError):
+            seconds = 0.0
+        return f"Wait {seconds:g} s"
     return f"Unknown step: {kind}"
 
 

@@ -35,6 +35,7 @@ class SimulationMode:
         self.steps: List[Dict[str, Any]] = [dict(step) for step in (steps or DEMO_STEPS)]
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
+        self._lock = threading.Lock()
         self._recording = False
         self._unsubscribe = (
             bus.subscribe("simulation.start", lambda topic, payload: self.start()),
@@ -46,25 +47,38 @@ class SimulationMode:
         return self._thread is not None and self._thread.is_alive()
 
     def start(self, record: bool = False) -> None:
-        if self.running:
-            return
-        self._stop.clear()
-        self._recording = bool(record)
-        self._thread = threading.Thread(target=self._run, name="SimulationMode", daemon=True)
-        self._thread.start()
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                return
+            # A fresh token per run: re-starting while the previous thread is
+            # unwinding must not revive it by clearing a shared event.
+            self._stop = threading.Event()
+            self._recording = bool(record)
+            self._thread = threading.Thread(
+                target=self._run, args=(self._stop,), name="SimulationMode", daemon=True
+            )
+            self._thread.start()
 
     def stop(self) -> None:
-        self._stop.set()
-        self._thread = None
+        with self._lock:
+            self._stop.set()
+            thread = self._thread
+        # Wait for the worker so a quick start() cannot overlap two demos.
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
+        with self._lock:
+            if self._thread is thread and (thread is None or not thread.is_alive()):
+                self._thread = None
         self.bus.publish("simulation.state", {"running": False})
         self.bus.publish("simulation.caption", {"text": "", "done": True})
 
-    def _run(self) -> None:
+    def _run(self, stop: Optional[threading.Event] = None) -> None:
+        stop = stop or self._stop
         self.bus.publish("simulation.state", {"running": True, "record": self._recording})
         writer = self._start_recording() if self._recording else None
         try:
             for index, step in enumerate(self.steps, 1):
-                if self._stop.is_set():
+                if stop.is_set():
                     break
                 text = str(step.get("text", ""))
                 self.bus.publish(
@@ -86,12 +100,12 @@ class SimulationMode:
                             "kwargs": {"verify": False, "description": "Simulated click"},
                         },
                     )
-                if self._stop.wait(float(step.get("seconds", 2.0))):
+                if stop.wait(float(step.get("seconds", 2.0))):
                     break
         finally:
             if writer is not None:
                 writer.release()
-            self._stop.set()
+            stop.set()
             self.bus.publish("simulation.state", {"running": False})
             self.bus.publish("simulation.caption", {"text": "", "done": True})
 

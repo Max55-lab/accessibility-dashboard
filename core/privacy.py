@@ -111,23 +111,15 @@ class PrivacyManager:
         return "   ".join(parts)
 
     # ------------------------------------------------------------------
-    def delete_all(self) -> list[str]:
-        removed: list[str] = []
-        for relative in DATA_FILES:
-            path = Path(relative)
-            if not path.is_absolute():
-                path = self.root / path
-            try:
-                if path.exists():
-                    if path.is_dir():
-                        import shutil
+    def _data_path(self, relative: str) -> Path:
+        path = Path(relative)
+        return path if path.is_absolute() else self.root / path
 
-                        shutil.rmtree(path)
-                    else:
-                        path.unlink()
-                    removed.append(relative)
-            except OSError:
-                continue
+    def delete_all(self) -> list[str]:
+        # Remember what existed before the services run: several ``clear()``
+        # implementations rewrite their JSON file, so files must be unlinked
+        # *after* the caches are cleared or an empty file would reappear.
+        existing = [relative for relative in DATA_FILES if self._data_path(relative).exists()]
         # In-memory data that is persisted only through config.json.
         if isinstance(self.config, dict):
             self.config.setdefault("general", {})["onboarding_done"] = False
@@ -154,6 +146,19 @@ class PrivacyManager:
                 # Profiles/recordings keep their in-memory dicts but the files
                 # are gone; a restart starts cleanly.
                 pass
+        # Remove the files only now, including empty files rewritten by clear().
+        for relative in DATA_FILES:
+            path = self._data_path(relative)
+            try:
+                if path.is_dir():
+                    import shutil
+
+                    shutil.rmtree(path)
+                else:
+                    path.unlink(missing_ok=True)
+            except OSError:
+                continue
+        removed = list(existing)
         self.bus.publish("privacy.deleted", {"removed": removed})
         self.bus.publish("reader.say", {"text": "All local personal data was deleted."})
         return removed

@@ -8,13 +8,57 @@ instead of a half-broken application.  Validation is intentionally lightweight
 from __future__ import annotations
 
 import json
+import math
 import os
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 KNOWN_MODULES = {
     "eye", "voice", "reader", "switch", "app_bridge", "app_control",
 }
+
+#: Numeric module settings that are cast with ``int()``/``float()`` while the
+#: GUI and services are built.  A hand-edited string here used to raise before
+#: the window appeared, so it must be rejected by ``validate_config`` instead.
+NUMERIC_MODULE_SETTINGS: Dict[str, tuple[str, ...]] = {
+    "eye": (
+        "camera_index", "width", "height", "fps", "sensitivity", "smoothing",
+        "blink_threshold", "dwell_ms", "dwell_radius", "gesture_cooldown_ms",
+        "drift_edge_seconds", "rest_after_minutes", "rest_duration_s",
+    ),
+    "voice": ("samplerate", "blocksize", "min_confidence", "wake_timeout_s"),
+    "reader": ("rate", "volume", "poll_ms"),
+    "switch": ("scan_interval_ms", "max_targets"),
+    "app_control": ("max_targets", "search_limit", "ocr_min_confidence"),
+}
+
+
+def _is_number(value: Any) -> bool:
+    """True for real JSON numbers, but not for booleans (``bool`` is an int)."""
+
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _check_number(
+    problems: List[str],
+    key: str,
+    value: Any,
+    *,
+    minimum: Optional[float] = None,
+    maximum: Optional[float] = None,
+    integer: bool = False,
+) -> None:
+    if not _is_number(value) or not math.isfinite(float(value)):
+        problems.append(f"'{key}' must be a number")
+        return
+    number = float(value)
+    if integer and not number.is_integer():
+        problems.append(f"'{key}' must be a whole number")
+        return
+    if minimum is not None and number < minimum:
+        problems.append(f"'{key}' must be at least {minimum:g}")
+    if maximum is not None and number > maximum:
+        problems.append(f"'{key}' must be at most {maximum:g}")
 
 
 def validate_config(config: Dict[str, Any]) -> List[str]:
@@ -53,11 +97,23 @@ def validate_config(config: Dict[str, Any]) -> List[str]:
                 problems.append(f"unknown module '{module_id}' (external plugins may still use it)")
             if not isinstance(settings, dict):
                 problems.append(f"module '{module_id}' settings must be an object")
+                continue
+            for key in NUMERIC_MODULE_SETTINGS.get(module_id, ()):
+                if key in settings:
+                    _check_number(problems, key, settings[key])
+            if module_id == "voice" and "min_confidence" in settings:
+                value = settings["min_confidence"]
+                if _is_number(value) and not 0.0 <= float(value) <= 1.0:
+                    problems.append("'min_confidence' must be between 0 and 1")
+            if module_id == "reader" and "volume" in settings:
+                value = settings["volume"]
+                if _is_number(value) and not 0.0 <= float(value) <= 1.0:
+                    problems.append("'volume' must be between 0 and 1")
 
     general = config.get("general", {})
     if isinstance(general, dict):
         timeout = general.get("idle_timeout_s", 300)
-        if not isinstance(timeout, (int, float)) or float(timeout) < 5:
+        if not _is_number(timeout) or not math.isfinite(float(timeout)) or float(timeout) < 5:
             problems.append("'idle_timeout_s' must be at least 5 seconds")
         for key in (
             "face_profiles_enabled",
@@ -69,8 +125,8 @@ def validate_config(config: Dict[str, Any]) -> List[str]:
         if "face_match_threshold" in general:
             value = general["face_match_threshold"]
             if (
-                isinstance(value, bool)
-                or not isinstance(value, (int, float))
+                not _is_number(value)
+                or not math.isfinite(float(value))
                 or not 0.80 <= float(value) <= 0.999
             ):
                 problems.append("'face_match_threshold' must be between 0.80 and 0.999")
@@ -78,6 +134,16 @@ def validate_config(config: Dict[str, Any]) -> List[str]:
             value = general["face_samples"]
             if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 15:
                 problems.append("'face_samples' must be between 1 and 15")
+        # Cast during startup before the GUI exists; a string would crash.
+        for key in ("input_cooldown_ms", "ui_scale_percent"):
+            if key in general:
+                _check_number(problems, key, general[key])
+
+    routines = config.get("routines", {})
+    if isinstance(routines, dict) and "check_interval_s" in routines:
+        _check_number(
+            problems, "check_interval_s", routines["check_interval_s"], minimum=1
+        )
 
     return problems
 

@@ -53,3 +53,7 @@ exclude = ["tests*"]
 
 [tool.setuptools.package-data]
 "modules.eye_tracker" = ["*.task"]
+
+[tool.pytest.ini_options]
+# Only this project's tests; unrelated reference folders may live beside it.
+testpaths = ["tests"]

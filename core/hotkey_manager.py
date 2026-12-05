@@ -139,17 +139,7 @@ class HotkeyManager:
         self._keyboard = keyboard
 
         def on_press(key: Any) -> None:
-            name = self._key_name(key)
-            if name is None:
-                return
-            with self._lock:
-                self._pressed.add(name)
-                snapshot = set(self._pressed)
-            for action, combo in self.bindings.items():
-                if combo.issubset(snapshot) and name in combo:
-                    # Only fire on the *newly pressed* key to avoid key-repeat spam.
-                    self.bus.publish(self.TOPIC, {"action": action, "hotkey": combo})
-                    break
+            self._dispatch(self._key_name(key))
 
         def on_release(key: Any) -> None:
             name = self._key_name(key)
@@ -180,6 +170,27 @@ class HotkeyManager:
         self.available = False
 
     # ------------------------------------------------------------------
+    def _dispatch(self, name: Optional[str]) -> Optional[str]:
+        """Publish a matched action once per physical key press.
+
+        ``on_press`` keeps firing while a key is held (OS key repeat).  Ignoring
+        a name that is already down prevents a held ``alt+shift+x`` from
+        repeatedly triggering emergency stop.
+        """
+
+        if name is None:
+            return None
+        with self._lock:
+            if name in self._pressed:
+                return None  # key-repeat, not a new press
+            self._pressed.add(name)
+            snapshot = set(self._pressed)
+        for action, combo in self.bindings.items():
+            if combo.issubset(snapshot) and name in combo:
+                self.bus.publish(self.TOPIC, {"action": action, "hotkey": combo})
+                return action
+        return None
+
     def _key_name(self, key: Any) -> Optional[str]:
         """Map pynput key objects to our canonical names."""
 
