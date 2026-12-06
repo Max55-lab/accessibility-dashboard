@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "NEXUS ACCESS \u2014 Browser Companion",
+  "version": "0.1.0",
+  "description": "On-demand, local-first navigation and accessibility assistance for the current web page.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "NEXUS ACCESS",
+    "default_popup": "popup.html"
+  },
+  "commands": {
+    "toggle-assistant": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+8"
+      },
+      "description": "Enable the NEXUS page assistant on the current tab"
+    }
+  }
+}

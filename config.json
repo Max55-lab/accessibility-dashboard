@@ -11,6 +11,7 @@
     "verify_actions": true,
     "ui_scale_percent": 100,
     "high_contrast": false,
+    "reduced_motion": false,
     "pause_heavy_on_idle": false,
     "consent_camera": false,
     "consent_microphone": false,
@@ -22,7 +23,8 @@
     "allowlist": [],
     "blocklist": [],
     "supervised": false,
-    "input_cooldown_ms": 250
+    "input_cooldown_ms": 250,
+    "font_family": ""
   },
   "hotkeys": {
     "toggle:eye": "alt+e",

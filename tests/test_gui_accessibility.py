@@ -153,6 +153,21 @@ class WindowAccessibilityTests(unittest.TestCase):
         self.assertEqual(self.said, [])
         self.assertEqual(self.window.pages.currentIndex(), 3)
 
+    def test_adaptive_display_preferences_apply_and_roll_back(self) -> None:
+        self.bus.publish(
+            "ui.preferences",
+            {
+                "settings": {"ui_scale_percent": 125, "reduced_motion": True},
+                "rollback_id": "test-rollback",
+            },
+        )
+        self.assertEqual(self.config["general"]["ui_scale_percent"], 125)
+        self.assertTrue(self.config["general"]["reduced_motion"])
+
+        self.bus.publish("ui.preferences.rollback", {"rollback_id": "test-rollback"})
+        self.assertEqual(self.config["general"]["ui_scale_percent"], 100)
+        self.assertFalse(self.config["general"]["reduced_motion"])
+
 
 if __name__ == "__main__":
     unittest.main()

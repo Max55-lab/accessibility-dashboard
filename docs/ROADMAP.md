@@ -60,3 +60,11 @@ Svaka stavka ima razlog, izvor i status u odnosu na trenutnu verziju.
 - Cloud TTS/ASR — krši offline i privacy zahtev.
 - Hardcodirane akcije za AutoCAD/Word/browser — arhitektura adaptera to već rešava preko `app_bridge`.
 - Novi wake-word model za svaki jezik — Vosk gramatika je jeftinija i radi sa tim što korisnik već ima.
+
+## Browser Companion milestone (0.1)
+- [x] Permission-on-demand Chromium extension prototype.
+- [x] Local page structure summary and heading/control navigation.
+- [x] Optional browser speech summary and heuristic unnamed-control highlighting.
+- [ ] axe-core adapter and W3C ARIA APG pattern guidance.
+- [ ] Native-messaging connection to the NEXUS desktop app.
+- [ ] Firefox and Safari packaging and platform validation.

@@ -77,66 +77,139 @@ def _dedupe(apps: Iterable[DiscoveredApp]) -> List[DiscoveredApp]:
 # ----------------------------------------------------------------------
 # Platform scanners
 # ----------------------------------------------------------------------
+def _extract_windows_executable(raw: Any) -> str:
+    """Extract a real launchable executable from a Windows registry value.
+
+    Uninstall registry values frequently contain an install *directory* or an
+    icon path with an index suffix (``app.exe,0``).  Treating InstallLocation
+    as a command opened Explorer instead of launching the application.
+    """
+    value = os.path.expandvars(str(raw or "").strip())
+    if not value:
+        return ""
+    if value.startswith('"'):
+        closing = value.find('"', 1)
+        candidate = value[1:closing] if closing > 1 else ""
+    else:
+        match = re.match(r"(?is)^(.+?\.(?:exe|com|bat|cmd))(?:,\s*-?\d+)?(?:\s+.*)?$", value)
+        candidate = match.group(1).strip().strip('"') if match else value.strip().strip('"')
+    suffix = Path(candidate).suffix.casefold()
+    if suffix not in {".exe", ".com", ".bat", ".cmd"}:
+        return ""
+    return candidate if Path(candidate).is_file() else ""
+
+
 def _windows_apps() -> List[DiscoveredApp]:
+    """Discover conventional Windows desktop apps without guessing commands.
+
+    Priority is given to Start Menu shortcuts and App Paths registry entries.
+    Uninstall keys are only used when DisplayIcon points to an existing
+    executable; InstallLocation is metadata, never a launch command.
+    """
     apps: List[DiscoveredApp] = []
+
+    # Start Menu shortcuts are reliable launch targets and also cover many
+    # packaged desktop apps that do not publish a conventional App Paths key.
+    folders = []
+    for env_name in ("APPDATA", "ProgramData"):
+        value = os.environ.get(env_name)
+        if value:
+            folders.append(Path(value) / "Microsoft" / "Windows" / "Start Menu" / "Programs")
+    for folder in folders:
+        if not folder.is_dir():
+            continue
+        try:
+            shortcuts = folder.rglob("*.lnk")
+            for shortcut in shortcuts:
+                apps.append(
+                    DiscoveredApp(
+                        _clean_name(shortcut.stem),
+                        str(shortcut),
+                        str(shortcut),
+                        "start-menu",
+                    )
+                )
+        except OSError:
+            continue
+
     try:
         import winreg  # type: ignore
+    except ImportError:
+        return _dedupe(apps)
 
-        hives = (
-            (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
-            (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
-            (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
-        )
-        for hive, path in hives:
-            try:
-                root = winreg.OpenKey(hive, path)
-            except OSError:
-                continue
+    # App Paths stores the actual executable for many Win32 applications.
+    app_paths = (
+        (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths"),
+    )
+    for hive, registry_path in app_paths:
+        try:
+            root_key = winreg.OpenKey(hive, registry_path)
+        except OSError:
+            continue
+        try:
             index = 0
             while True:
                 try:
-                    sub = winreg.EnumKey(root, index)
+                    subkey_name = winreg.EnumKey(root_key, index)
                     index += 1
                 except OSError:
                     break
                 try:
-                    key = winreg.OpenKey(root, sub)
-                    name = winreg.QueryValueEx(key, "DisplayName")[0]
-                    command = ""
-                    for value in ("InstallLocation", "DisplayIcon"):
-                        try:
-                            candidate = winreg.QueryValueEx(key, value)[0]
-                            if candidate:
-                                command = str(candidate).split(",")[0].strip('"')
-                                break
-                        except OSError:
-                            continue
-                    cleaned = _clean_name(str(name))
-                    if cleaned and command:
-                        apps.append(DiscoveredApp(cleaned, command, command, "registry"))
+                    with winreg.OpenKey(root_key, subkey_name) as subkey:
+                        raw, _ = winreg.QueryValueEx(subkey, "")
+                        executable = _extract_windows_executable(raw)
+                        if executable:
+                            name = _clean_name(Path(subkey_name).stem)
+                            apps.append(DiscoveredApp(name, executable, executable, "app-paths"))
                 except OSError:
                     continue
-    except Exception:
-        pass  # non-Windows or restricted registry: shortcuts below still work
+        finally:
+            try:
+                winreg.CloseKey(root_key)
+            except Exception:
+                pass
 
-    folders = [
-        Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs",
-        Path(os.environ.get("ProgramData", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs",
-    ]
-    for folder in folders:
-        if not folder.is_dir():
+    # Uninstall keys are an inventory source, not a reliable launch source.
+    uninstall_paths = (
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+    )
+    for hive, registry_path in uninstall_paths:
+        try:
+            root_key = winreg.OpenKey(hive, registry_path)
+        except OSError:
             continue
-        for shortcut in folder.rglob("*.lnk"):
-            # The shortcut file itself is executable through os.startfile(), so
-            # we do not need to parse its binary target.
-            apps.append(
-                DiscoveredApp(
-                    _clean_name(shortcut.stem),
-                    str(shortcut),
-                    str(shortcut),
-                    "start-menu",
-                )
-            )
+        try:
+            index = 0
+            while True:
+                try:
+                    subkey_name = winreg.EnumKey(root_key, index)
+                    index += 1
+                except OSError:
+                    break
+                try:
+                    with winreg.OpenKey(root_key, subkey_name) as subkey:
+                        name, _ = winreg.QueryValueEx(subkey, "DisplayName")
+                        try:
+                            raw_icon, _ = winreg.QueryValueEx(subkey, "DisplayIcon")
+                        except OSError:
+                            raw_icon = ""
+                        executable = _extract_windows_executable(raw_icon)
+                        cleaned = _clean_name(str(name))
+                        if cleaned and executable:
+                            apps.append(
+                                DiscoveredApp(cleaned, executable, executable, "uninstall-registry")
+                            )
+                except OSError:
+                    continue
+        finally:
+            try:
+                winreg.CloseKey(root_key)
+            except Exception:
+                pass
+
     return _dedupe(apps)
 
 
@@ -183,7 +256,9 @@ def _parse_desktop_file(path: Path) -> Optional[DiscoveredApp]:
         if key == "Name" and not name:
             name = _clean_name(value)
         elif key == "Exec" and not command:
-            command = value.replace("%f", "").replace("%F", "").replace("%u", "").replace("%U", "").strip()
+            # Remove all standard desktop-entry field codes; they are
+            # placeholders for file/URL arguments, not literal CLI tokens.
+            command = re.sub(r"%(?:[fFuUickdDnNvm])", "", value).strip()
         elif key == "Icon" and not icon:
             icon = value
     if not name or not command:
@@ -264,8 +339,11 @@ def launch_app(app: DiscoveredApp | str) -> Tuple[bool, str]:
 
     system = platform.system()
     try:
-        if system == "Windows" and target.lower().endswith(".lnk"):
-            os.startfile(target)  # type: ignore[attr-defined]
+        if system == "Windows":
+            if target.lower().endswith(".lnk") or target.lower().startswith("shell:"):
+                os.startfile(target)  # type: ignore[attr-defined]
+            else:
+                subprocess.Popen([target], shell=False)
         elif system == "Darwin":
             subprocess.Popen(["open", str(target)])
         else:
@@ -279,7 +357,8 @@ def launch_app(app: DiscoveredApp | str) -> Tuple[bool, str]:
         # not executable): try PATH directly.
         if isinstance(app, DiscoveredApp):
             try:
-                subprocess.Popen([app.name], shell=system == "Windows")
+                executable = _which_path(app.name) or app.name
+                subprocess.Popen([executable], shell=False)
                 return True, f"Launched {app.name} from PATH"
             except Exception as second_exc:
                 return False, f"Could not launch {app.name}: {exc} / {second_exc}"
@@ -327,7 +406,11 @@ def _focus_windows(name: str) -> Tuple[bool, str]:
         for hwnd, title in found:
             if needle in title.casefold():
                 ctypes.windll.user32.ShowWindow(hwnd, 9)  # SW_RESTORE
-                ctypes.windll.user32.SetForegroundWindow(hwnd)
+                if not ctypes.windll.user32.SetForegroundWindow(hwnd):
+                    return False, (
+                        f"Windows did not allow '{title}' to take focus. "
+                        "Try switching to it manually; foreground restrictions are enforced by Windows."
+                    )
                 return True, f"Focused {title}"
         return False, f"No open window matching '{name}'"
     except Exception as exc:
@@ -344,7 +427,8 @@ def focus_app(name: str) -> Tuple[bool, str]:
         return _focus_windows(name)
     if system == "Darwin":
         try:
-            script = f'tell application "{name}" to activate'
+            escaped = str(name).replace("\\", "\\\\").replace('"', '\\"')
+            script = f'tell application "{escaped}" to activate'
             subprocess.run(["osascript", "-e", script], check=True, timeout=5)
             return True, f"Focused {name}"
         except Exception as exc:
@@ -371,6 +455,19 @@ def shutil_which(tool: str) -> bool:
     import shutil
 
     return shutil.which(tool) is not None
+
+
+def _which_path(tool: str) -> str:
+    """Resolved executable path from PATH, or an empty string.
+
+    ``shutil_which`` intentionally returns a boolean for availability checks;
+    launching needs the real path so a truthy ``True`` is never passed to
+    ``subprocess.Popen`` as an argument.
+    """
+
+    import shutil
+
+    return shutil.which(tool) or ""
 
 
 def resolve_app(name: str, apps: List[DiscoveredApp]) -> Optional[DiscoveredApp]:

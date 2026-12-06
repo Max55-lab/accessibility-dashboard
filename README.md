@@ -1,10 +1,15 @@
 # Accessibility Dashboard
 
-A cross-platform (Windows / macOS / Linux) desktop hub that unifies several
-open-source assistive-technology concepts behind one modular plugin API. The
-dashboard is **not** a rewrite of the underlying tools: it loads adapters that
-configure and route commands to engines such as MediaPipe FaceMesh, Vosk,
-native OS accessibility APIs and a single-switch scanner.
+A modular accessibility desktop application designed for Windows, macOS and
+Linux. It coordinates existing assistive technologies and native OS APIs
+through platform adapters. Cross-platform support is capability- and
+permission-dependent and must be validated separately on each OS; the project
+does not claim unrestricted control of every third-party application.
+
+The core path is designed to work with ordinary built-in equipment: keyboard,
+mouse/touchpad, optional built-in microphone and optional built-in webcam. No
+specialized eye tracker, EEG headset or virtual controller is required for the
+core workflow. Camera and microphone features remain opt-in.
 
 ## Architecture: the "Modular Bridge" pattern
 
@@ -30,6 +35,7 @@ main.py                     Application entry point, config loading, lifecycle
 │   ├── external_speech.py  Delegates speech to NVDA / Orca / JAWS / VoiceOver
 │   ├── wake_word.py        Vosk-grammar wake phrase gate (offline)
 │   ├── input_arbitrator.py Last-input-wins cooldown across eye/voice/switch
+│   ├── adaptive/           Capability registry, profile validation and adaptive engine
 │   └── config_tools.py     Config validation + import/export
 ├── modules/                Adapters (each can run independently)
 │   ├── registry.py         Built-in discovery + setuptools entry points
@@ -45,6 +51,7 @@ main.py                     Application entry point, config loading, lifecycle
 │   ├── panels.py           Per-module controls
 │   ├── app_panels.py       Application inventory + live control tree pages
 │   ├── system_panels.py    History/evaluation, health, training pages
+│   ├── adaptive_panel.py   Capability status, profile preview, approval and rollback
 │   ├── onboarding.py       First-run wizard
 │   ├── settings_dialog.py  Hotkeys, accessibility, config import/export
 │   ├── calibration_dialog.py   Five-point gaze calibration wizard
@@ -88,7 +95,9 @@ and one registry entry — the GUI builds its settings form automatically.
 
 ## Setup
 
-Requires Python 3.10+ and a webcam/microphone for the corresponding modules.
+Requires 64-bit Python 3.10 or newer (tested with Python 3.13.14). A webcam and
+microphone are optional and only needed for the corresponding opt-in modules;
+the basic dashboard and keyboard workflows do not require them.
 
 ```bash
 python -m venv .venv
@@ -149,14 +158,26 @@ the Eye Tracking panel). Both APIs expose the same iris landmarks 468–477.
    the Screen Reader panel.
 5. **Switch Access** → refresh targets, set scan speed/switch key, start;
    press Space (or your switch key) to select the highlighted target.
-6. **Settings / hotkeys** → assign global combinations such as `alt+v`.
+6. **Adaptive profiles** → inspect capability states, edit/preview a versioned
+   profile, review blocked features, then explicitly approve applying settings.
+   Applying a profile does not start a camera, microphone or other module;
+   later user changes are protected from an older rollback.
+7. **Settings / hotkeys** → assign global combinations such as `alt+v`.
    `alt+shift+q` stops every module immediately. The same page now controls
    interface language (applied live), explicit login autostart and whether
    enabled modules start when the dashboard opens.
 
 All settings persist to `config.json` atomically. Errors (disconnected
 webcam, missing microphone, absent Vosk model, denied OS permissions) appear
-in a banner with a plain-language explanation.
+in a banner with a plain-language explanation. A missing native accessibility
+backend is reported as unavailable/degraded; the internal Qt fallback is not
+misrepresented as cross-application access.
+
+Browser webpage DOM analysis is provided by the optional Chromium Manifest V3
+companion in `integrations/browser_companion/` (load unpacked; it requests only
+`activeTab`/`scripting`, makes no network calls and stores no page text).
+Native UI Automation/AX/AT-SPI can only expose information that the target app
+and operating system make available.
 
 ## Reference implementations and concepts
 
@@ -261,6 +282,9 @@ if you need custom controls.
   deletion of recordings, per-app and per-person profiles, form values, voice
   training and audit log.
 
+See [docs/PROTOTYPE_CONSOLIDATION_AND_RESEARCH_MAP.md](docs/PROTOTYPE_CONSOLIDATION_AND_RESEARCH_MAP.md)
+for the prototype comparison and GitHub research decisions, and
+[docs/specification/](docs/specification/) for the user's v1.0 technical specification.
 See [docs/HOTKEYS.md](docs/HOTKEYS.md) for the cheat sheet,
 [docs/GLOSSARY.md](docs/GLOSSARY.md) for terminology,
 [docs/ROADMAP.md](docs/ROADMAP.md) for verified gaps and researched next steps,
@@ -471,3 +495,45 @@ commercial PyQt licence first.
 Upstream concepts come from NVDA, Orca, Talon Voice, MediaPipe, Vosk and
 Chrome OS Switch Access. This repository contains an original adapter
 architecture; all trademarks belong to their respective owners.
+
+
+## Optional integrations added in the Windows hardening pass
+
+- **OpenDyslexic font selection:** Settings can select `OpenDyslexic` when the
+  font is installed in Windows. The font is not bundled; users can install it
+  separately from the OpenDyslexic project. If it is absent, Qt uses its normal
+  font fallback.
+- **PDF OCR:** `python tools/ocr_pdf.py input.pdf output-searchable.pdf
+  --languages bos+hrv+srp_latn+eng` creates a searchable copy through a locally
+  installed OCRmyPDF/Tesseract stack. The source PDF is never overwritten.
+  This adds a text layer; it does not reconstruct semantic headings, tables,
+  reading order or PDF/UA structure.
+- **Windows application discovery:** Start Menu shortcuts and App Paths are
+  preferred. Uninstall registry entries are only launch candidates when
+  `DisplayIcon` resolves to an existing executable; `InstallLocation` is never
+  treated as an executable command. Discovery is best-effort and does not
+  guarantee enumeration of every MSIX/Store, portable or per-user application.
+- **Windows foreground switching:** The bridge now reports when Windows
+  refuses a foreground activation instead of claiming success.
+
+### Optional PDF OCR setup on Windows
+
+Install OCRmyPDF and its required OCR dependencies separately. The current
+OCRmyPDF Windows guide recommends 64-bit Tesseract and installing OCRmyPDF with
+`uv tool install ocrmypdf`. Ghostscript is optional for many operations but
+still needed for some PDF/A conversion paths. See the official
+[OCRmyPDF Windows installation guide](https://ocrmypdf.readthedocs.io/en/stable/installation.html).
+
+Example:
+
+```powershell
+python tools/ocr_pdf.py "C:\Scans\letter.pdf" "C:\Scans\letter-searchable.pdf" --languages bos+hrv+srp_latn+eng
+```
+
+### Windows environment check
+
+Run `python tools/doctor.py` before starting the dashboard. It reports required
+Python packages, optional native dependencies, model files and platform
+capabilities without opening the camera or microphone.
+
+The supplied GitHub URL list was inventoried in `docs/GITHUB_REPOSITORY_TRIAGE.csv` (189 unique repository names). The CSV distinguishes individually triaged high-relevance repositories from owner-group-level triage and repositories not individually audited.

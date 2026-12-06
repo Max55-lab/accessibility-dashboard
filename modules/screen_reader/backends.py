@@ -302,8 +302,9 @@ class WindowsUIABackend(AccessibilityBackend):
     def describe_hovered(self) -> Optional[AccessibilityElement]:
         try:
             import ctypes
+            from ctypes import wintypes
 
-            point = ctypes.wintypes.POINT()
+            point = wintypes.POINT()
             ctypes.windll.user32.GetCursorPos(ctypes.byref(point))
             element = self._uia.ElementFromPoint(point)
             return self._wrap(element)

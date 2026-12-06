@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
+from PyQt6.QtGui import QFontDatabase
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -105,9 +106,26 @@ class SettingsDialog(QDialog):
         self.ui_scale.setValue(int(self._general.get("ui_scale_percent", 100)))
         general_form.addRow("Interface scaling", self.ui_scale)
 
+        self.font_family = QComboBox()
+        self.font_family.addItem("System default", "")
+        self.font_family.addItem("OpenDyslexic (if installed)", "OpenDyslexic")
+        installed_fonts = {str(name).casefold() for name in QFontDatabase.families()}
+        if "opendyslexic" not in installed_fonts:
+            self.font_family.setToolTip(
+                "Install the OpenDyslexic font in Windows first, then restart NEXUS ACCESS."
+            )
+        current_font = str(self._general.get("font_family") or "")
+        index = self.font_family.findData(current_font)
+        self.font_family.setCurrentIndex(index if index >= 0 else 0)
+        general_form.addRow("Reading font", self.font_family)
+
         self.high_contrast = QCheckBox("High contrast theme")
         self.high_contrast.setChecked(bool(self._general.get("high_contrast", False)))
         general_form.addRow("", self.high_contrast)
+
+        self.reduced_motion = QCheckBox("Reduce motion (menu and tooltip animations)")
+        self.reduced_motion.setChecked(bool(self._general.get("reduced_motion", False)))
+        general_form.addRow("", self.reduced_motion)
 
         self.confirm_destructive = QCheckBox("Ask before destructive actions")
         self.confirm_destructive.setChecked(bool(self._general.get("confirm_destructive", True)))
@@ -199,7 +217,9 @@ class SettingsDialog(QDialog):
             "language": self.language.currentText(),
             "idle_timeout_s": self.idle_timeout.value(),
             "ui_scale_percent": self.ui_scale.value(),
+            "font_family": str(self.font_family.currentData() or ""),
             "high_contrast": self.high_contrast.isChecked(),
+            "reduced_motion": self.reduced_motion.isChecked(),
             "confirm_destructive": self.confirm_destructive.isChecked(),
             "verify_actions": self.verify_actions.isChecked(),
             "dry_run": self.dry_run.isChecked(),

@@ -17,22 +17,24 @@ import os
 import platform
 import shutil
 import subprocess
-from typing import Tuple
+from typing import Optional, Tuple
 
 # Windows ``ms-settings:`` destinations.
 _WINDOWS_URIS = {
-    "general": "ms-settings:easeofaccess",
-    "narrator": "ms-settings:easeofaccess-narrator",
-    "screen_reader": "ms-settings:easeofaccess-narrator",
-    "magnifier": "ms-settings:easeofaccess-magnifier",
-    "captions": "ms-settings:easeofaccess-closedcaptioning",
-    "eye_control": "ms-settings:easeofaccess-eyecontrol",
-    "speech": "ms-settings:speech",
-    "keyboard": "ms-settings:easeofaccess-keyboard",
-    "mouse": "ms-settings:easeofaccess-mouse",
-    "display": "ms-settings:easeofaccess-display",
-    "audio": "ms-settings:easeofaccess-audio",
-    "screenreader": "ms-settings:easeofaccess-screenreader",
+    # Microsoft documents these Ease of Access URIs for Windows Settings.
+    # They remain the supported URI names on current Windows 11 builds.
+    "general": ("ms-settings:easeofaccess",),
+    "narrator": ("ms-settings:easeofaccess-narrator",),
+    "screen_reader": ("ms-settings:easeofaccess-narrator",),
+    "magnifier": ("ms-settings:easeofaccess-magnifier",),
+    "captions": ("ms-settings:easeofaccess-closedcaptioning",),
+    "eye_control": ("ms-settings:easeofaccess-eyecontrol",),
+    "speech": ("ms-settings:speech", "ms-settings:easeofaccess-speechrecognition"),
+    "keyboard": ("ms-settings:easeofaccess-keyboard",),
+    "mouse": ("ms-settings:easeofaccess-mouse",),
+    "display": ("ms-settings:easeofaccess-display",),
+    "audio": ("ms-settings:easeofaccess-audio",),
+    "screenreader": ("ms-settings:easeofaccess-narrator",),
 }
 
 # Linux desktop-environment commands, tried in order (first that exists wins).

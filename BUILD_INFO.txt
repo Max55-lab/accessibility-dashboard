@@ -1,0 +1,19 @@
+NEXUS ACCESS - COMBINED BUILD
+Build date: 2026-12-06
+Build: Windows source package v5 (combined v2 hardening + v4 adaptive/browser)
+Primary source: My_Program_2026-12-05 desktop snapshot
+Combined sources: NEXUS_ACCESS_Windows_Program_v2_2026-12-05,
+                  NEXUS_ACCESS_v4_Browser_Companion_2026-12-05
+Upstream reference: modular-accessibility-dashboard-main
+Specification: NEXUS-ACCESS-Specification-v1.0
+
+Python: 3.10-3.14, 64-bit (tested on 3.13.14)
+Tests: 222 passed with `python -m pytest -q`
+
+This is a source-based test build, not a signed installer or standalone EXE.
+Read docs/COMBINED_BUILD_2026-12-06.md before use. Physical Windows hardware,
+macOS/Linux, browser-extension runtime, camera/microphone accuracy and human
+usability validation remain outstanding release gates.
+
+No camera, microphone or other module is automatically started by profile
+selection or by the installer. Review Privacy & consent before enabling sensors.

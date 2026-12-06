@@ -1,0 +1,2 @@
+NEXUS ACCESS — BROWSER COMPANION
+Chrome / Edge: open chrome://extensions or edge://extensions; enable Developer mode; choose Load unpacked; select integrations/browser_companion; open a normal webpage; click the extension icon; choose Enable page assistant. Access is requested only for the active tab after activation. Shortcuts: Alt+Shift+H/J headings, Alt+Shift+K next control, Escape stop speech. Not a complete screen reader or WCAG certification tool.

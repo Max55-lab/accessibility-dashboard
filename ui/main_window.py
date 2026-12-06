@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from PyQt6.QtCore import QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QKeySequence, QPainter, QPen, QShortcut
+from PyQt6.QtGui import QColor, QFont, QKeySequence, QPainter, QPen, QShortcut
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -29,6 +29,7 @@ from core.module_manager import ModuleManager
 
 from .accessibility import apply_accessibility, focus_first_control
 from .app_panels import AppBridgePanel, AppControlPanel
+from .adaptive_panel import AdaptivePanel
 from .extended_panels import (
     AssistantPanel, GazeKeyboardPanel, PrivacyPanel, RoutinesPanel, TasksPanel,
 )
@@ -109,6 +110,7 @@ class MainWindow(QMainWindow):
         self.assistant_panel: Optional[AssistantPanel] = None
         self.keyboard_panel: Optional[GazeKeyboardPanel] = None
         self.routines_panel: Optional[RoutinesPanel] = None
+        self.adaptive_panel: Optional[AdaptivePanel] = None
         # Page changes are announced only after construction; the first
         # setCurrentRow(0) below is layout setup, not a user action.
         self._announce_pages = False
@@ -118,6 +120,8 @@ class MainWindow(QMainWindow):
         self._page_names: list[str] = []
         self.tray: Any = None
         self._force_quit = False
+        app = QApplication.instance()
+        self._base_application_font = QFont(app.font()) if app is not None else QFont()
         self._rest_timer = QTimer(self)
         self._rest_timer.setSingleShot(True)
         self._rest_timer.timeout.connect(lambda: self.manager.start_module("eye"))
@@ -125,6 +129,11 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Accessibility Dashboard")
         self.setMinimumSize(1120, 720)
         self._apply_accessibility_settings()
+        self._preference_snapshots: Dict[str, Dict[str, Any]] = {}
+        self._preference_subscriptions = (
+            bus.subscribe("ui.preferences", self._on_ui_preferences),
+            bus.subscribe("ui.preferences.rollback", self._on_ui_preferences_rollback),
+        )
         self.bridge.event_received.connect(self._on_event)
 
         central = QWidget()
@@ -246,15 +255,67 @@ class MainWindow(QMainWindow):
         scale = max(80, min(200, int(general.get("ui_scale_percent", 100))))
         app = QApplication.instance()
         if app is not None:
-            font = app.font()
+            # Always scale from the original font. Repeated settings saves must
+            # not multiply the previous scale (100 -> 125 -> 156 -> ...).
+            font = QFont(self._base_application_font)
             if font.pointSize() > 0:
                 font.setPointSize(max(8, int(round(font.pointSize() * scale / 100))))
+            family = str(general.get("font_family") or "").strip()
+            if family:
+                font.setFamily(family)
             app.setFont(font)
         stylesheet = DARK_THEME
         if general.get("high_contrast"):
             stylesheet += HIGH_CONTRAST_THEME
         stylesheet += FOCUS_THEME  # must stay last: keyboard focus always visible
         self.setStyleSheet(stylesheet)
+        # Honour the reduced-motion preference for Qt's own menu/tooltip
+        # animations.  This is also the hook adaptive profiles use.
+        reduced = bool(general.get("reduced_motion", False))
+        for effect in (
+            Qt.UIEffect.UI_AnimateMenu,
+            Qt.UIEffect.UI_FadeMenu,
+            Qt.UIEffect.UI_AnimateCombo,
+            Qt.UIEffect.UI_AnimateTooltip,
+            Qt.UIEffect.UI_FadeTooltip,
+        ):
+            QApplication.setEffectEnabled(effect, not reduced)
+        self.setProperty("reducedMotion", reduced)
+
+    def _on_ui_preferences(self, topic: str, payload: Any) -> None:
+        """Apply approved adaptive-profile display preferences to the window."""
+
+        if not isinstance(payload, dict):
+            return
+        settings = payload.get("settings")
+        if not isinstance(settings, dict) or not settings:
+            return
+        general = self.config.setdefault("general", {})
+        snapshot = {key: general.get(key) for key in settings}
+        rollback_id = str(payload.get("rollback_id") or "")
+        if rollback_id:
+            self._preference_snapshots[rollback_id] = snapshot
+        general.update(settings)
+        self._apply_accessibility_settings()
+        self.save_callback()
+        self._announce("Accessibility profile applied")
+
+    def _on_ui_preferences_rollback(self, topic: str, payload: Any) -> None:
+        """Restore the display settings captured before the adaptive apply."""
+
+        rollback_id = str(payload.get("rollback_id") or "") if isinstance(payload, dict) else str(payload or "")
+        snapshot = self._preference_snapshots.pop(rollback_id, None)
+        if snapshot is None:
+            return
+        general = self.config.setdefault("general", {})
+        for key, value in snapshot.items():
+            if value is None:
+                general.pop(key, None)
+            else:
+                general[key] = value
+        self._apply_accessibility_settings()
+        self.save_callback()
+        self._announce("Previous accessibility settings restored")
 
     def _apply_language(self) -> None:
         """Reload translations and refresh names after a live language change."""
@@ -348,6 +409,10 @@ class MainWindow(QMainWindow):
             self.bus, self.manager, self.hotkeys, self.config, self.services, self
         )
         self.pages.addWidget(self.health_panel)
+
+        self._add_nav_item("Adaptive profiles")
+        self.adaptive_panel = AdaptivePanel(self.bus, self.services, self)
+        self.pages.addWidget(self.adaptive_panel)
 
         self._add_nav_item("Training mode")
         self.pages.addWidget(TrainingPanel(self.bus, self))
@@ -842,4 +907,9 @@ class MainWindow(QMainWindow):
             return
         if self.tray is not None:
             self.tray.hide()
+        for unsubscribe in getattr(self, "_preference_subscriptions", ()):
+            try:
+                unsubscribe()
+            except Exception:
+                pass
         super().closeEvent(event)

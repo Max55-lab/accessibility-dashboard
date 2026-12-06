@@ -58,3 +58,8 @@ app.vue
 components/
 composables/
 pages/
+
+# --- Local delivery archives and unrelated school work --------------------
+# ZIP deliverables and the finished "Profesor" project stay local only.
+Hackaton/
+Profesor/

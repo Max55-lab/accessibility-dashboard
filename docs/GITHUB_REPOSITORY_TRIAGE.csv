@@ -1,0 +1,190 @@
+owner,repository,url,category,triage_status,decision
+w3c,aria-practices,https://github.com/w3c/aria-practices,Web accessibility patterns,Triaged,Reference integrated conceptually; ARIA itself is web-specific
+GoogleChrome,lighthouse,https://github.com/GoogleChrome/lighthouse,Web accessibility/performance testing,Triaged,Web-only; not embedded in native PyQt UI
+microsoft,accessibility-insights-web,https://github.com/microsoft/accessibility-insights-web,Web accessibility testing,Triaged,Web-only; future web companion
+openstyles,stylus,https://github.com/openstyles/stylus,Browser extension / CSS overrides,Triaged,Separate browser extension; not part of desktop core
+ArtifexSoftware,ghostpdl,https://github.com/ArtifexSoftware/ghostpdl,PDF/PostScript rendering,Triaged,Not needed by current desktop core; external PDF toolchain
+ocrmypdf,OCRmyPDF,https://github.com/ocrmypdf/OCRmyPDF,PDF OCR,Triaged,Optional local CLI wrapper implemented
+openai,whisper,https://github.com/openai/whisper,Speech recognition,Triaged,Candidate; no live streaming adapter in this build
+ggml-org,whisper.cpp,https://github.com/ggml-org/whisper.cpp,Offline multilingual speech recognition,Triaged,Strong next-phase candidate; adapter/model management needed
+Uberi,speech_recognition,https://github.com/Uberi/speech_recognition,Speech input abstraction,Triaged,Overlaps current Vosk/sounddevice implementation
+antijingoist,opendyslexic,https://github.com/antijingoist/opendyslexic,Reading font,Triaged,Optional font selector implemented; font not bundled
+gottcode,focuswriter,https://github.com/gottcode/focuswriter,Distraction-free writing application,Triaged,Standalone application; not embedded
+pqrs-org,Karabiner-Elements,https://github.com/pqrs-org/Karabiner-Elements,Keyboard remapping,Triaged,macOS-only; not Windows core
+microsoft,PowerToys,https://github.com/microsoft/PowerToys,Windows utilities,Triaged,Complementary separate app; not bundled
+rvaiya,keyd,https://github.com/rvaiya/keyd,Keyboard remapping,Triaged,Linux-specific service; not Windows core
+flatpak,flatpak,https://github.com/flatpak/flatpak,Linux app packaging,Triaged,OS package manager; not app feature
+OpenRA,OpenRA,https://github.com/OpenRA/OpenRA,Game application,Triaged,Unrelated end-user app
+coqui-ai,TTS,https://github.com/coqui-ai/TTS,Speech synthesis,Triaged,Candidate; needs voice/model/license review
+suno-ai,bark,https://github.com/suno-ai/bark,Speech/audio generation,Triaged,Heavy model; not included
+mlfoundations,open_clip,https://github.com/mlfoundations/open_clip,Vision-language embeddings,Triaged,No current product need; defer
+opencv,opencv,https://github.com/opencv/opencv,Computer vision,Triaged,Already used by gaze/OCR modules
+nvaccess,nvda,https://github.com/nvaccess/nvda,Windows screen reader,Triaged,Existing partial UIA/external speech integration; do not replace NVDA
+AutoHotkey,AutoHotkey,https://github.com/AutoHotkey/AutoHotkey,Windows automation runtime,Triaged,Separate GPL-2.0 runtime; not embedded in core
+pwr-Solaar,Solaar,https://github.com/pwr-Solaar/Solaar,Logitech device configuration,Triaged,Linux-centric device utility; optional external tool
+debauchee,barrier,https://github.com/debauchee/barrier,KVM / mouse-keyboard sharing,Triaged,Separate product; not accessibility core
+swaywm,sway,https://github.com/swaywm/sway,Wayland compositor,Triaged,Linux system component
+emersion,mako,https://github.com/emersion/mako,Linux notifications,Triaged,Linux system component
+mozilla-firefox,firefox,https://github.com/mozilla-firefox/firefox,Web browser,Triaged,Standalone application
+OpenBCI,OpenBCI_GUI,https://github.com/OpenBCI/OpenBCI_GUI,EEG hardware GUI,Triaged,Requires supported OpenBCI hardware; separate future integration
+OpenBCI,DSPFilters,https://github.com/OpenBCI/DSPFilters,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_Ganglion_Library,https://github.com/OpenBCI/OpenBCI_Ganglion_Library,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_Cyton_Library,https://github.com/OpenBCI/OpenBCI_Cyton_Library,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_Radios,https://github.com/OpenBCI/OpenBCI_Radios,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_Tutorials,https://github.com/OpenBCI/OpenBCI_Tutorials,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_GUI_Helpers,https://github.com/OpenBCI/OpenBCI_GUI_Helpers,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,Ganglion_Hardware_Design_Files,https://github.com/OpenBCI/Ganglion_Hardware_Design_Files,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_Experiment,https://github.com/OpenBCI/OpenBCI_Experiment,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+pupil-labs,pupil,https://github.com/pupil-labs/pupil,Eye-tracking ecosystem,Triaged,Hardware/SDK-specific; existing webcam gaze path remains baseline
+pupil-labs,apriltags,https://github.com/pupil-labs/apriltags,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,hmd-eyes,https://github.com/pupil-labs/hmd-eyes,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pye3d-detector,https://github.com/pupil-labs/pye3d-detector,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,libuvc,https://github.com/pupil-labs/libuvc,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pyuvc,https://github.com/pupil-labs/pyuvc,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,neon-xr,https://github.com/pupil-labs/neon-xr,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,neon-player,https://github.com/pupil-labs/neon-player,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,neon-player-plugins,https://github.com/pupil-labs/neon-player-plugins,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-marker-mapper,https://github.com/pupil-labs/pl-marker-mapper,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,npp-external-camera,https://github.com/pupil-labs/npp-external-camera,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-video,https://github.com/pupil-labs/pl-video,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,npp-visual-context,https://github.com/pupil-labs/npp-visual-context,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-docs,https://github.com/pupil-labs/pupil-docs,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-realtime-api,https://github.com/pupil-labs/pl-realtime-api,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+InputMapper,Dualshock4,https://github.com/InputMapper/Dualshock4,Controller/input mapping,Triaged,Separate controller software
+InputMapper,DirectInput-Device,https://github.com/InputMapper/DirectInput-Device,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,HidGuardianDriverHelper,https://github.com/InputMapper/HidGuardianDriverHelper,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,HidGuardianCommunicationLib,https://github.com/InputMapper/HidGuardianCommunicationLib,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,ViGEM_360,https://github.com/InputMapper/ViGEM_360,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,InputMapper-Localization,https://github.com/InputMapper/InputMapper-Localization,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,ScpToolkit,https://github.com/InputMapper/ScpToolkit,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,ViGEm,https://github.com/InputMapper/ViGEm,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,AudioSpectrum,https://github.com/InputMapper/AudioSpectrum,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,3DConnection,https://github.com/InputMapper/3DConnection,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,Xbox-360-Controller,https://github.com/InputMapper/Xbox-360-Controller,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,ValueInjector,https://github.com/InputMapper/ValueInjector,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,SimpleLogic,https://github.com/InputMapper/SimpleLogic,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,KeyboardScancodes,https://github.com/InputMapper/KeyboardScancodes,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,HIDMouse,https://github.com/InputMapper/HIDMouse,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,ScpVBus-360,https://github.com/InputMapper/ScpVBus-360,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,SC360,https://github.com/InputMapper/SC360,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,SystemStats,https://github.com/InputMapper/SystemStats,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,ScpDS3,https://github.com/InputMapper/ScpDS3,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,Indicium-Supra,https://github.com/InputMapper/Indicium-Supra,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+InputMapper,Direct3DHook,https://github.com/InputMapper/Direct3DHook,Controller / HID / driver ecosystem,Group-level triage only,Not embedded; kernel/virtual-device and controller scope requires separate safety review
+OpenBCI,Documentation,https://github.com/OpenBCI/Documentation,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,V3_Hardware_Design_Files,https://github.com/OpenBCI/V3_Hardware_Design_Files,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,Ultracortex,https://github.com/OpenBCI/Ultracortex,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_Wifi_Shield,https://github.com/OpenBCI/OpenBCI_Wifi_Shield,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_WIFI,https://github.com/OpenBCI/OpenBCI_WIFI,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_Wifi_Master_Library,https://github.com/OpenBCI/OpenBCI_Wifi_Master_Library,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_32bit_SD,https://github.com/OpenBCI/OpenBCI_32bit_SD,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+OpenBCI,OpenBCI_Ganglion_SD,https://github.com/OpenBCI/OpenBCI_Ganglion_SD,EEG hardware ecosystem,Group-level triage only,Hardware-specific research integration; not part of Windows desktop core
+pupil-labs,pyndsi,https://github.com/pupil-labs/pyndsi,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,lsl-relay,https://github.com/pupil-labs/lsl-relay,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,dynamic-rim-module,https://github.com/pupil-labs/dynamic-rim-module,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,surface-tracker,https://github.com/pupil-labs/surface-tracker,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pyglui,https://github.com/pupil-labs/pyglui,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,npp-transcribe,https://github.com/pupil-labs/npp-transcribe,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,npp-depth-estimation,https://github.com/pupil-labs/npp-depth-estimation,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,gps-alpha-lab,https://github.com/pupil-labs/gps-alpha-lab,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,neon-geometry,https://github.com/pupil-labs/neon-geometry,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,neon-vr-recorder,https://github.com/pupil-labs/neon-vr-recorder,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,MixedRealityToolkit-Unity,https://github.com/pupil-labs/MixedRealityToolkit-Unity,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,real-time-visualizations,https://github.com/pupil-labs/real-time-visualizations,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-neon-usb,https://github.com/pupil-labs/pl-neon-usb,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,npp-external-camera-manual-sync,https://github.com/pupil-labs/npp-external-camera-manual-sync,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,web-aois,https://github.com/pupil-labs/web-aois,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-neon-recording,https://github.com/pupil-labs/pl-neon-recording,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-realtime-tui,https://github.com/pupil-labs/pl-realtime-tui,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-camera,https://github.com/pupil-labs/pl-camera,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,npp-cloud-events,https://github.com/pupil-labs/npp-cloud-events,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-neon-matlab,https://github.com/pupil-labs/pl-neon-matlab,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,gaze-on-facial-landmarks,https://github.com/pupil-labs/gaze-on-facial-landmarks,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,aois_module,https://github.com/pupil-labs/aois_module,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,neon-monitor,https://github.com/pupil-labs/neon-monitor,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,real-time-screen-gaze,https://github.com/pupil-labs/real-time-screen-gaze,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-core-network-client,https://github.com/pupil-labs/pupil-core-network-client,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,automate_custom_events,https://github.com/pupil-labs/automate_custom_events,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-recover-recording,https://github.com/pupil-labs/pl-recover-recording,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,plimu,https://github.com/pupil-labs/plimu,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,neon_mocap_localization,https://github.com/pupil-labs/neon_mocap_localization,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,neon-eeg-sync,https://github.com/pupil-labs/neon-eeg-sync,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-rec-export,https://github.com/pupil-labs/pl-rec-export,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,neon-player-legacy,https://github.com/pupil-labs/neon-player-legacy,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-realtime-cpp-client,https://github.com/pupil-labs/pl-realtime-cpp-client,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,egocentric_video_mapper,https://github.com/pupil-labs/egocentric_video_mapper,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-geometry,https://github.com/pupil-labs/pupil-geometry,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,mar-common,https://github.com/pupil-labs/mar-common,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,psychopy-gaze-contingent-demo,https://github.com/pupil-labs/psychopy-gaze-contingent-demo,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-labs-website,https://github.com/pupil-labs/pupil-labs-website,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,apriltags-source,https://github.com/pupil-labs/apriltags-source,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-matching,https://github.com/pupil-labs/pl-matching,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,densepose-module,https://github.com/pupil-labs/densepose-module,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-video-skeleton,https://github.com/pupil-labs/pl-video-skeleton,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,psychopy-eyetracker-pupil-labs,https://github.com/pupil-labs/psychopy-eyetracker-pupil-labs,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-detectors,https://github.com/pupil-labs/pupil-detectors,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,python-module-skeleton,https://github.com/pupil-labs/python-module-skeleton,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-community,https://github.com/pupil-labs/pupil-community,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,realtime-matlab-experiment,https://github.com/pupil-labs/realtime-matlab-experiment,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,tag-aligner,https://github.com/pupil-labs/tag-aligner,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,gaze-control,https://github.com/pupil-labs/gaze-control,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,real-time-blink-detection,https://github.com/pupil-labs/real-time-blink-detection,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pl-monitor-webapp,https://github.com/pupil-labs/pl-monitor-webapp,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,gaze-controlled-cursor-demo,https://github.com/pupil-labs/gaze-controlled-cursor-demo,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-helpers,https://github.com/pupil-labs/pupil-helpers,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pyflux,https://github.com/pupil-labs/pyflux,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-docs-website,https://github.com/pupil-labs/pupil-docs-website,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-core-pipeline,https://github.com/pupil-labs/pupil-core-pipeline,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,libusb,https://github.com/pupil-labs/libusb,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,docker-celery,https://github.com/pupil-labs/docker-celery,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,psychopy,https://github.com/pupil-labs/psychopy,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,gaze_typing_demo,https://github.com/pupil-labs/gaze_typing_demo,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,analysis_drafts,https://github.com/pupil-labs/analysis_drafts,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,gallery_demo_analysis,https://github.com/pupil-labs/gallery_demo_analysis,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-invisible-monitor,https://github.com/pupil-labs/pupil-invisible-monitor,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-tutorials,https://github.com/pupil-labs/pupil-tutorials,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,PyAV,https://github.com/pupil-labs/PyAV,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-icon-font,https://github.com/pupil-labs/pupil-icon-font,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,petersch_dierkes_brm_2021_data_materials,https://github.com/pupil-labs/petersch_dierkes_brm_2021_data_materials,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,untrunc,https://github.com/pupil-labs/untrunc,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,nslr,https://github.com/pupil-labs/nslr,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,PuRe-open,https://github.com/pupil-labs/PuRe-open,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-cloud-client-python,https://github.com/pupil-labs/pupil-cloud-client-python,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pi_preview,https://github.com/pupil-labs/pi_preview,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-matching-evaluation,https://github.com/pupil-labs/pupil-matching-evaluation,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,discord-open-source,https://github.com/pupil-labs/discord-open-source,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-pthreads-win,https://github.com/pupil-labs/pupil-pthreads-win,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-picoflexx,https://github.com/pupil-labs/pupil-picoflexx,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,nslr-hmm,https://github.com/pupil-labs/nslr-hmm,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,web-media,https://github.com/pupil-labs/web-media,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,EvaporateJS,https://github.com/pupil-labs/EvaporateJS,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pyinstaller,https://github.com/pupil-labs/pyinstaller,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-docker-ubuntu,https://github.com/pupil-labs/pupil-docker-ubuntu,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-labs-website-docker,https://github.com/pupil-labs/pupil-labs-website-docker,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,gulp-sharp-minimal,https://github.com/pupil-labs/gulp-sharp-minimal,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,VideoFrame,https://github.com/pupil-labs/VideoFrame,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pyrealsense,https://github.com/pupil-labs/pyrealsense,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,librealsense,https://github.com/pupil-labs/librealsense,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,fontstash,https://github.com/pupil-labs/fontstash,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pyfontstash,https://github.com/pupil-labs/pyfontstash,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,cygl,https://github.com/pupil-labs/cygl,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,PupilDrvInst,https://github.com/pupil-labs/PupilDrvInst,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-demo,https://github.com/pupil-labs/pupil-demo,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,slate,https://github.com/pupil-labs/slate,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pyximea,https://github.com/pupil-labs/pyximea,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,mail-scripts,https://github.com/pupil-labs/mail-scripts,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pupil-web-demos,https://github.com/pupil-labs/pupil-web-demos,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pyvideoinput,https://github.com/pupil-labs/pyvideoinput,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pySLAM,https://github.com/pupil-labs/pySLAM,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pyv4l2,https://github.com/pupil-labs/pyv4l2,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,pynanovg,https://github.com/pupil-labs/pynanovg,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+pupil-labs,Install-OpenCV,https://github.com/pupil-labs/Install-OpenCV,Eye-tracking ecosystem,Group-level triage only,Many components are hardware/SDK/research-specific; inspect individual repo before reuse
+dequelabs,axe-core,https://github.com/dequelabs/axe-core,Web accessibility testing,Triaged,Web-only; future web companion
+openvinotoolkit,openvino,https://github.com/openvinotoolkit/openvino,Inference acceleration,Triaged,Future optional acceleration after benchmarks
+input-leap,input-leap,https://github.com/input-leap/input-leap,KVM / input sharing,Triaged,Separate product; not core accessibility
+TadasBaltrusaitis,OpenFace,https://github.com/TadasBaltrusaitis/OpenFace,Facial behavior analysis,Triaged,Not required for gaze control; privacy/biometric review needed
+linux-sunxi,linux-sunxi,https://github.com/linux-sunxi/linux-sunxi,Linux kernel/platform,Triaged,OS-level code; not app module
+libreoffice,core,https://github.com/libreoffice/core,Office suite,Triaged,Standalone application
+tesseract-ocr,tesseract,https://github.com/tesseract-ocr/tesseract,OCR engine,Triaged,Already supported as optional local OCR backend
+QubesOS,qubes-core-admin-client,https://github.com/QubesOS/qubes-core-admin-client,OS security administration,Triaged,Not an accessibility feature
+GNOME,gnome-tweaks,https://github.com/GNOME/gnome-tweaks,Linux desktop settings,Triaged,OS-specific utility

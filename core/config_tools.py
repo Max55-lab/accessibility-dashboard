@@ -119,6 +119,8 @@ def validate_config(config: Dict[str, Any]) -> List[str]:
             "face_profiles_enabled",
             "face_recognize_on_start",
             "face_confirm_on_start",
+            "high_contrast",
+            "reduced_motion",
         ):
             if key in general and not isinstance(general[key], bool):
                 problems.append(f"'{key}' must be true or false")

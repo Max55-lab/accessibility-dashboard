@@ -48,7 +48,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "dry_run": False,
         "verify_actions": True,
         "ui_scale_percent": 100,
+        "font_family": "",
         "high_contrast": False,
+        "reduced_motion": False,
         "pause_heavy_on_idle": False,
         "consent_camera": False,
         "consent_microphone": False,
@@ -267,8 +269,12 @@ def main() -> int:
     from core.simulation import SimulationMode
     from core.task_recorder import TaskRecorder
     from core.voice_adaptation import VoiceAdaptation
+    from core.adaptive import AdaptiveEngine, CapabilityRegistry
 
     general = config.get("general", {})
+    capability_registry = CapabilityRegistry(bus)
+    capability_registry.seed_platform_baseline()
+    adaptive_engine = AdaptiveEngine(bus, capability_registry)
     history = ActionHistory(bus)
     safety = SafetyGuard(bus, general)
     executor = ActionExecutor(
@@ -288,6 +294,50 @@ def main() -> int:
     audit = AuditLog(bus)
     recorder = TaskRecorder(bus)
     privacy = PrivacyManager(bus, config)
+
+    # Keep sensor capability state truthful without opening either sensor.
+    # Consent grants permission to request/start a feature; it does not prove
+    # that a device is connected or operational.
+    def sync_privacy_capabilities(topic: str, payload: Any) -> None:
+        if not isinstance(payload, dict):
+            return
+        consents = payload.get("consents", {})
+        active = payload.get("active", {})
+        for kind, capability_id in (("camera", "camera.capture"), ("microphone", "microphone.capture")):
+            granted = bool(consents.get(kind, False))
+            is_active = bool(active.get(kind, False))
+            state = "available" if is_active else "not_tested" if granted else "permission_required"
+            capability_registry.update(
+                capability_id,
+                state=state,
+                permission_granted=granted,
+                limitations=[] if is_active else ["Device has not been started and validated in this session."],
+            )
+
+    privacy_state_subscription = bus.subscribe("privacy.state", sync_privacy_capabilities)
+    sync_privacy_capabilities("privacy.state", {
+        "consents": privacy.consents,
+        "active": privacy.active,
+    })
+
+    def sync_sensor_indicator(topic: str, payload: Any) -> None:
+        if not isinstance(payload, dict):
+            return
+        kind = str(payload.get("kind", ""))
+        capability_id = {"camera": "camera.capture", "microphone": "microphone.capture"}.get(kind)
+        if not capability_id:
+            return
+        active = bool(payload.get("active", False))
+        granted = bool(privacy.consents.get(kind, False))
+        state = "available" if active else ("not_tested" if granted else "permission_required")
+        capability_registry.update(
+            capability_id,
+            state=state,
+            permission_granted=granted,
+            limitations=[] if active else (["Permission is required."] if not granted else ["Sensor is not currently active."]),
+        )
+
+    sensor_indicator_subscription = bus.subscribe("privacy.indicator", sync_sensor_indicator)
     help_service = DynamicHelp(bus)
     form_filler = FormFiller(bus)
     gaze_keyboard = GazeKeyboard(bus)
@@ -342,6 +392,8 @@ def main() -> int:
         "routines": routines,
         "user_profiles": user_profiles,
         "face_profiles": face_profiles,
+        "capabilities": capability_registry,
+        "adaptive_engine": adaptive_engine,
     }
     for name, service in services.items():
         SERVICES.register(name, service)
@@ -420,6 +472,61 @@ def main() -> int:
     for module_id, module_instance in manager.modules.items():
         SERVICES.register(module_id, module_instance)
     SERVICES.register("modules", manager.modules)
+
+    def sync_module_capability_failure(topic: str, payload: Any) -> None:
+        if not isinstance(payload, dict) or payload.get("state") != "error":
+            return
+        mapping = {"eye": ("camera.capture", "camera"), "voice": ("microphone.capture", "microphone")}
+        item = mapping.get(str(payload.get("module", "")))
+        if not item:
+            return
+        capability_id, kind = item
+        granted = bool(privacy.consents.get(kind, False))
+        capability_registry.update(
+            capability_id,
+            state="unavailable" if granted else "permission_required",
+            permission_granted=granted,
+            limitations=[str(payload.get("message") or "The module could not start.")],
+        )
+
+    module_capability_subscription = bus.subscribe("module.status", sync_module_capability_failure)
+
+    # Probe the platform accessibility bridge after QApplication exists. This
+    # does not request permissions and does not start screen capture.
+    try:
+        from modules.screen_reader.backends import create_backend
+        native_backend = create_backend("auto")
+        native_ok, native_message = native_backend.availability()
+        native_name = str(getattr(native_backend, "name", "unknown"))
+        if native_name == "qt":
+            fallback_reason = str(getattr(native_backend, "fallback_reason", "") or native_message)
+            capability_registry.update(
+                "accessibility.tree",
+                state="degraded",
+                requires_permission=False,
+                permission_granted=None,
+                details={"backend": "qt", "message": fallback_reason},
+                limitations=["Only NEXUS's own Qt interface is available; cross-application accessibility is not verified.", fallback_reason],
+            )
+        else:
+            native_state = "available" if native_ok else (
+                "permission_required" if "permission" in native_message.casefold() or "grant" in native_message.casefold() else "unavailable"
+            )
+            capability_registry.update(
+                "accessibility.tree",
+                state=native_state,
+                requires_permission=native_name == "ax",
+                permission_granted=native_ok if native_name == "ax" else None,
+                details={"backend": native_name, "message": native_message},
+                limitations=[] if native_ok else [native_message],
+            )
+    except Exception as exc:
+        capability_registry.update(
+            "accessibility.tree",
+            state="unavailable",
+            details={"message": str(exc)},
+            limitations=["Native accessibility backend could not be initialized."],
+        )
 
     # Context profiles apply saved per-application settings on window changes.
     from core.context_profiles import ContextProfiles
@@ -506,12 +613,14 @@ def main() -> int:
         for name in (
             "audit_log", "task_recorder", "privacy", "help", "form_filler",
             "gaze_keyboard", "voice_adaptation", "simulation", "routines",
-            "user_profiles", "face_profiles",
+            "user_profiles", "face_profiles", "adaptive_engine", "capabilities",
         ):
             service = SERVICES.get(name)
             if service is not None and hasattr(service, "shutdown"):
                 service.shutdown()
         for unsubscribe in undo_subscriptions + idle_subscriptions + speech_subscriptions:
+            unsubscribe()
+        for unsubscribe in (privacy_state_subscription, sensor_indicator_subscription, module_capability_subscription):
             unsubscribe()
         profiles.shutdown()
         bridge.close()

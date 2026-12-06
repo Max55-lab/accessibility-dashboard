@@ -1,0 +1,44 @@
+NEXUS ACCESS — WINDOWS QUICK START
+==================================
+
+SUPPORTED TARGET
+- Windows 10 / Windows 11, 64-bit
+- Python 3.10-3.14, 64-bit (Python 3.13.14 is the current test environment)
+- Internet is required during the first installation to download Python packages.
+- The app's local features can then run offline where their local models and OS support are available.
+- The project targets Windows/macOS/Linux, but this package is currently being validated on Windows first.
+
+INSTALL
+1. Extract this entire ZIP to a folder your Windows account can write to, for example:
+   %USERPROFILE%\Apps\NEXUS_ACCESS
+   Do not extract into C:\Program Files.
+2. Install Python 3.13 (64-bit) from https://www.python.org/downloads/.
+   Python 3.10-3.14 also work. Enable Python Launcher during setup.
+3. Double-click INSTALL_NEXUS_ACCESS_WINDOWS.bat and wait for completion.
+4. Double-click RUN_NEXUS_ACCESS_WINDOWS.bat.
+5. Open **Adaptive profiles** to inspect detected capability states and preview profile changes.
+
+PRIVACY
+- Camera and microphone are not opened by the installer or diagnostics.
+- Eye tracking and voice functions are optional and require the user to enable them.
+- Review Windows Privacy settings before granting camera/microphone access.
+- Do not enable face-profile features unless you explicitly want that optional feature.
+
+OPTIONAL FEATURES
+- PDF OCR requires OCRmyPDF and Tesseract installed separately.
+- Native Windows UI Automation may require the optional comtypes dependency (included in the Windows install extra).
+- Eye tracking requires a compatible camera and supported MediaPipe runtime.
+- Voice input requires a working microphone and compatible audio device. The bundled Vosk model is English; other languages need their own model/configuration.
+
+TROUBLESHOOTING
+- If installation fails, keep the console open and save the full error output.
+- Run tools\doctor.py using .venv\Scripts\python.exe to inspect dependencies.
+- Logs are written to accessibility_dashboard.log in the project folder.
+- To recreate the environment, close the app, delete only the .venv folder, and run the installer again.
+- Do not delete config.json or assets if you want to preserve settings and local models.
+
+LIMITATIONS
+This is a source-based Windows application package, not a signed Windows installer or prebuilt EXE.
+The combined 2026-12-06 build passes the full local `pytest -q` suite (222 passed) on
+Python 3.13.14 with PyQt6 installed. Physical Windows hardware, OS-level accessibility
+permissions, camera/microphone, macOS/Linux and mobile devices remain unverified release gates.
