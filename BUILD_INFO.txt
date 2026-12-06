@@ -8,7 +8,7 @@ Upstream reference: modular-accessibility-dashboard-main
 Specification: NEXUS-ACCESS-Specification-v1.0
 
 Python: 3.10-3.14, 64-bit (tested on 3.13.14)
-Tests: 222 passed with `python -m pytest -q`
+Tests: 224 passed with `python -m pytest -q`
 
 This is a source-based test build, not a signed installer or standalone EXE.
 Read docs/COMBINED_BUILD_2026-12-06.md before use. Physical Windows hardware,

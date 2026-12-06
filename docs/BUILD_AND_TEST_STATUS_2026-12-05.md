@@ -31,7 +31,7 @@ Windows source package with installer and launcher scripts. It is not a signed i
 - Non-Qt test selection: **149 passed, 4 skipped, 8 deselected**.
 - Broader selected suite before excluding Qt-dependent cases: **151 passed, 6 failed due to missing PyQt6, 4 skipped**.
 - Full `pytest -q`: collection blocked by missing `PyQt6` in five Qt-dependent test modules.
-- Environment: Linux sandbox for the 2026-12-05 increment; the combined 2026-12-06 build was retested on Windows with Python 3.13.14 and PyQt6 (**222 passed**).
+- Environment: Linux sandbox for the 2026-12-05 increment; the combined 2026-12-06 build was retested on Windows with Python 3.13.14 and PyQt6 (**224 passed**).
 
 The 8 deselected tests are Qt-dependent test cases within mixed test modules; the 5 fully Qt-dependent modules were excluded from the non-Qt run. These results do not certify the GUI.
 

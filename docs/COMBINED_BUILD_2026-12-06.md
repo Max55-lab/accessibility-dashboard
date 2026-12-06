@@ -42,11 +42,13 @@
 
 ## Verification
 
-- `python -m pytest -q` — **222 passed** (Windows, Python 3.13.14, PyQt6).
+- `python -m pytest -q` - **224 passed** (Windows, Python 3.13.14, PyQt6).
+  The two OCR integration tests skip automatically when Tesseract or OCRmyPDF
+  is not installed.
 - `python tools/doctor.py` — exits successfully; `Supported Python: YES`.
 - `python -m compileall -q core modules ui tests tools main.py` — passes.
 - ZIP verification: the final `My_Program_2026-12-06_v5_combined.zip` was
-  extracted to a clean folder and the full suite passed there (**222 passed**),
+  extracted to a clean folder and the full suite passed there (**224 passed**),
   and `tools/doctor.py` exited 0 with `Supported Python: YES`.
 
 ## Known gaps / next work
@@ -56,9 +58,13 @@
 2. macOS AX/TCC and Linux AT-SPI/X11/Wayland runtime validation.
 3. Manual GUI review of the Adaptive profiles and browser companion flows on a
    physical desktop; automated tests cover the logic, not visual usability.
-4. Optional external tools are still absent on the test machine:
-   Tesseract, OCRmyPDF, ffmpeg and whisper.cpp. PDF OCR and PDF export of
-   routines therefore remain unverified until those are installed.
+4. Optional local tools were installed on the build machine after the first
+   verification: Tesseract 5.4 with `eng`, `bos`, `hrv` and `srp_latn` data,
+   `pytesseract`, OCRmyPDF 17.15, QPDF 12.4 and FFmpeg 9.1. A local OCR test
+   and a searchable-PDF test both passed. Ghostscript is not installed;
+   OCRmyPDF succeeded through speculative PDF/A conversion, but some
+   PDF/A or rasterization edge cases may still require it. `whisper-cli`
+   remains absent.
 5. Browser extension must be loaded unpacked and tested against real pages.
 6. Hardware-dependent features (camera calibration quality, microphone,
    eye tracking accuracy) need a human usability session.

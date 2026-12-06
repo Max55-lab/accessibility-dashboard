@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from core import pdf_ocr
+from core.event_bus import EventBus
+from core.ocr import OcrEngine
 from modules.app_bridge import discovery
 from modules.app_bridge.discovery import _extract_windows_executable
 from tools import doctor
@@ -102,3 +107,50 @@ def test_doctor_python_range_accepts_current_releases() -> None:
     assert doctor.python_supported((3, 14, 0)) is True
     assert doctor.python_supported((3, 9, 0)) is False
     assert doctor.python_supported((3, 15, 0)) is False
+
+
+@pytest.mark.skipif(
+    not (OcrEngine.binary_available() and OcrEngine.module_available()),
+    reason="Tesseract or pytesseract is not installed",
+)
+def test_local_ocr_recognizes_a_generated_image() -> None:
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (640, 160), "white")
+    ImageDraw.Draw(image).text((20, 50), "NEXUS ACCESS test 123", fill="black")
+    words = OcrEngine(EventBus(), languages="eng").recognize(image)
+    text = "".join(word.text for word in words).upper()
+    assert "NEXUS" in text
+    assert "123" in text
+
+
+@pytest.mark.skipif(
+    not (
+        pdf_ocr.ocrmypdf_available()
+        and OcrEngine.binary_available()
+        and importlib.util.find_spec("img2pdf") is not None
+        and importlib.util.find_spec("PIL") is not None
+    ),
+    reason="OCRmyPDF, Tesseract, img2pdf or Pillow is not installed",
+)
+def test_pdf_ocr_creates_a_searchable_pdf(tmp_path: Path) -> None:
+    import img2pdf
+    from PIL import Image, ImageDraw
+
+    image_path = tmp_path / "scan.png"
+    source = tmp_path / "scan.pdf"
+    output = tmp_path / "searchable.pdf"
+    image = Image.new("RGB", (1240, 1754), "white")
+    ImageDraw.Draw(image).text((100, 300), "NEXUS ACCESS PDF OCR TEST", fill="black")
+    image.save(image_path)
+    source.write_bytes(img2pdf.convert(str(image_path)))
+
+    result = pdf_ocr.make_searchable_pdf(
+        source, output, languages="eng", timeout_seconds=180
+    )
+
+    assert result.ok, result.message
+    assert output.exists()
+    assert output.stat().st_size > 0
+    assert source.read_bytes() != b""
+

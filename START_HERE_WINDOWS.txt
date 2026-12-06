@@ -39,6 +39,6 @@ TROUBLESHOOTING
 
 LIMITATIONS
 This is a source-based Windows application package, not a signed Windows installer or prebuilt EXE.
-The combined 2026-12-06 build passes the full local `pytest -q` suite (222 passed) on
+The combined 2026-12-06 build passes the full local `pytest -q` suite (224 passed) on
 Python 3.13.14 with PyQt6 installed. Physical Windows hardware, OS-level accessibility
 permissions, camera/microphone, macOS/Linux and mobile devices remain unverified release gates.
