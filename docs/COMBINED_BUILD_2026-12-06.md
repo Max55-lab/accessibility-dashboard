@@ -62,6 +62,8 @@
 5. Browser extension must be loaded unpacked and tested against real pages.
 6. Hardware-dependent features (camera calibration quality, microphone,
    eye tracking accuracy) need a human usability session.
-7. The repository layout is not yet restored at the git root; all current code
-   lives under `Hackaton/My_Program_2026-12-05/My_Program`. Do not push the
-   accidental root deletions.
+7. The repository layout was restored at the git root after packaging. The
+   combined code is committed on `main` and pushed to the public
+   `Max55-lab/modular-accessibility-dashboard` repository. `Hackaton/`
+   (ZIP deliverables) and `Profesor/` are intentionally gitignored and stay
+   local. The private `accessibility-dashboard` repository was not touched.
