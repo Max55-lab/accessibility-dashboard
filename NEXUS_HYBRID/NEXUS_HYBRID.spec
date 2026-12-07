@@ -8,6 +8,7 @@ Build on the OS you want to ship - PyInstaller does not cross-compile.
 The result is a single ``dist/NEXUS_HYBRID`` (``.exe`` on Windows).
 """
 
+import os
 import sys
 
 _hidden = [
@@ -45,7 +46,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="NEXUS_HYBRID",
+    name=os.environ.get("NEXUS_BINARY_NAME", "NEXUS_HYBRID"),
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

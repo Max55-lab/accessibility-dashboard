@@ -31,14 +31,15 @@ jobs:
           - os: macos-latest
             req: requirements-macos.txt
             artifact: nexus-hybrid-macos
-            binary: NEXUS_HYBRID
+            binary: NEXUS_HYBRID-macos
           - os: ubuntu-latest
             req: requirements-linux.txt
             artifact: nexus-hybrid-linux
-            binary: NEXUS_HYBRID
+            binary: NEXUS_HYBRID-linux
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONUTF8: "1"
+      NEXUS_BINARY_NAME: ${{ matrix.binary }}
     steps:
       - uses: actions/checkout@v4
 
@@ -94,7 +95,7 @@ jobs:
 
       - name: Make Unix binaries executable and add checksums
         run: |
-          chmod +x release-assets/NEXUS_HYBRID 2>/dev/null || true
+          chmod +x release-assets/NEXUS_HYBRID-macos release-assets/NEXUS_HYBRID-linux 2>/dev/null || true
           cd release-assets
           for f in *; do
             sha256sum "$f" > "$f.sha256"
@@ -120,8 +121,8 @@ jobs:
 
             Downloads:
             - Windows: NEXUS_HYBRID.exe
-            - macOS: NEXUS_HYBRID (chmod +x, then run; unsigned, so right-click Open the first time)
-            - Linux: NEXUS_HYBRID (chmod +x, then run)
+            - macOS: NEXUS_HYBRID-macos (chmod +x, then run; unsigned, so right-click Open the first time)
+            - Linux: NEXUS_HYBRID-linux (chmod +x, then run)
 
             Settings are saved to the OS user-data folder. Nothing is sent anywhere: no account, no telemetry, no cloud speech.
 
