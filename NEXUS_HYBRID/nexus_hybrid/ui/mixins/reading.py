@@ -8,7 +8,7 @@ import tempfile
 
 from typing import List
 
-from PyQt6.QtCore import QPoint, QTimer
+from PyQt6.QtCore import QPoint, Qt, QTimer
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from nexus_hybrid.platforms.base import WindowRef
@@ -181,65 +181,69 @@ class ReadingMixin:
 
     def read_screen(self) -> None:
         """Read the window picked in the list with Tesseract, then steer through it."""
-        window = self._chosen_ocr_window()
-        if window is None:
-            self.refresh_ocr_windows()
-            window = self._chosen_ocr_window()
-        if window is None:
-            message = "Pick a window to read first. NEXUS's own window is never read."
-            self._clear_reading(message)
-            self._speak(message)
-            return
-        if not getattr(self.adapter, "can_capture_window", False):
-            message = (
-                "Reading one window is only wired up on Windows so far, so the old text was cleared."
-            )
-            self._clear_reading(message)
-            self._speak(message)
-            return
-        if shutil.which("tesseract") is None:
-            message = (
-                "Reading a window needs Tesseract OCR. Install it from the External tools page. "
-                "The old text was cleared."
-            )
-            self._clear_reading(message)
-            self._speak(message)
-            return
-        self.banner.setText(f"Reading {window.title}...")
-        pixmap = self._grab_window(window)
-        if pixmap is None or pixmap.isNull() or pixmap.width() < 8 or pixmap.height() < 8:
-            message = f"Nothing was recognised in {window.title}, so the old text was cleared."
-            self._clear_reading(message)
-            self._speak(message)
-            return
-        path = ""
+        QApplication.setOverrideCursor(Qt.CursorShape.CrossCursor)
         try:
-            handle, path = tempfile.mkstemp(prefix="nexus_window_", suffix=".png")
-            os.close(handle)
-            if not pixmap.save(path, "PNG"):
-                raise RuntimeError("the window could not be photographed")
-            from nexus_hybrid.core.integrations import run_command
+            window = self._chosen_ocr_window()
+            if window is None:
+                self.refresh_ocr_windows()
+                window = self._chosen_ocr_window()
+            if window is None:
+                message = "Pick a window to read first. NEXUS's own window is never read."
+                self._clear_reading(message)
+                self._speak(message)
+                return
+            if not getattr(self.adapter, "can_capture_window", False):
+                message = (
+                    "Reading one window is only wired up on Windows so far, so the old text was cleared."
+                )
+                self._clear_reading(message)
+                self._speak(message)
+                return
+            if shutil.which("tesseract") is None:
+                message = (
+                    "Reading a window needs Tesseract OCR. Install it from the External tools page. "
+                    "The old text was cleared."
+                )
+                self._clear_reading(message)
+                self._speak(message)
+                return
+            self.banner.setText(f"Reading {window.title}...")
+            pixmap = self._grab_window(window)
+            if pixmap is None or pixmap.isNull() or pixmap.width() < 8 or pixmap.height() < 8:
+                message = f"Nothing was recognised in {window.title}, so the old text was cleared."
+                self._clear_reading(message)
+                self._speak(message)
+                return
+            path = ""
+            try:
+                handle, path = tempfile.mkstemp(prefix="nexus_window_", suffix=".png")
+                os.close(handle)
+                if not pixmap.save(path, "PNG"):
+                    raise RuntimeError("the window could not be photographed")
+                from nexus_hybrid.core.integrations import run_command
 
-            code, out = run_command(["tesseract", path, "stdout"], timeout_s=60)
-            text = (out or "").strip()
-            if code != 0 or not text:
-                raise RuntimeError("nothing in that window could be recognised")
-        except Exception as exc:
-            message = f"Nothing was recognised in {window.title}, so the old text was cleared. ({exc})"
-            self._clear_reading(message)
-            self._speak("Nothing was recognised in that window. The old text was cleared.")
-            return
+                code, out = run_command(["tesseract", path, "stdout"], timeout_s=60)
+                text = (out or "").strip()
+                if code != 0 or not text:
+                    raise RuntimeError("nothing in that window could be recognised")
+            except Exception as exc:
+                message = f"Nothing was recognised in {window.title}, so the old text was cleared. ({exc})"
+                self._clear_reading(message)
+                self._speak("Nothing was recognised in that window. The old text was cleared.")
+                return
+            finally:
+                if path:
+                    try:
+                        os.unlink(path)
+                    except Exception:
+                        pass
+            self.read_view.setPlainText(text)
+            self._load_reading(text)
+            self._speak(f"Here is what is in {window.title}. " + self.reader.current_sentence())
+            self._goto("read", announce=False)  # the text starts speaking; do not talk over it
+            self.bus.publish("window.read", {"chars": len(text), "window": window.title})
         finally:
-            if path:
-                try:
-                    os.unlink(path)
-                except Exception:
-                    pass
-        self.read_view.setPlainText(text)
-        self._load_reading(text)
-        self._speak(f"Here is what is in {window.title}. " + self.reader.current_sentence())
-        self._goto("read", announce=False)  # the text starts speaking; do not talk over it
-        self.bus.publish("window.read", {"chars": len(text), "window": window.title})
+            QApplication.restoreOverrideCursor()
 
     def _update_reader_message(self, message: str) -> None:
         label = getattr(self, "read_position", None)
