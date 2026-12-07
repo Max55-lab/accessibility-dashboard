@@ -259,6 +259,8 @@ def test_failed_screen_scan_clears_stale_text(tmp_path, monkeypatch):
         win.ocr_windows = [WindowRef("Report - Word", 1, 0, 11)]
         win.ocr_window_combo.addItem("Report - Word")
         win.ocr_window_combo.setCurrentIndex(0)
+        if win.adapter is not None:
+            win.adapter.can_capture_window = True
         win._grab_window = lambda window: QPixmap(320, 240)
         monkeypatch.setattr(reading.shutil, "which", lambda name: "C:/fake/tesseract.exe")
         monkeypatch.setattr(
