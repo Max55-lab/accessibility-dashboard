@@ -52,5 +52,3 @@ jobs:
       - name: Self-test
         run: python app.py --self-test
         continue-on-error: true
-EOF
-echo done

@@ -132,5 +132,3 @@ jobs:
             release-assets/*
           draft: false
           prerelease: false
-EOF
-echo "written"
