@@ -1,5 +1,4 @@
 PyQt6>=6.6,<7
 pyttsx3>=2.90
 pynput>=1.7
-pyatspi>=2.38; sys_platform == "linux"
 pytest>=7.4
