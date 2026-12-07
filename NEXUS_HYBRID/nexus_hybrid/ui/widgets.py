@@ -31,6 +31,11 @@ QPushButton { background: #16242f; color: #eef5fb; border: 1px solid #2b465c; bo
 QPushButton:hover { background: #1d3241; border-color: #5ea9e0; }
 QPushButton:pressed { background: #12222e; }
 QPushButton:focus { border: 3px solid #9ad6ff; }
+QPushButton#Nav:focus { border: 3px solid #9ad6ff; background: #17405e; }
+QPushButton#Tile:focus { border: 3px solid #9ad6ff; }
+QPushButton#Primary:focus { border: 3px solid #bde3ff; }
+QPushButton#Danger:focus { border: 3px solid #ffc2ce; }
+QPushButton#Phrase:focus { border: 3px solid #9ad6ff; }
 QPushButton#Tile { min-height: 96px; padding: 0px; background: #15242f; }
 QPushButton#Tile:hover { background: #1c3140; }
 QLabel#TileTitle { font-size: 15pt; font-weight: 700; color: #eef5fb; }
@@ -47,7 +52,9 @@ QPushButton#Phrase { min-height: 64px; font-size: 12.5pt; font-weight: 600; text
 QLineEdit, QComboBox, QListWidget, QTextEdit { background: #121f29; border: 1px solid #2b465c;
               border-radius: 10px; padding: 8px; color: #f1f6fb; }
 QLineEdit { min-height: 34px; padding: 6px 10px; }
-QLineEdit:focus, QComboBox:focus, QListWidget:focus, QTextEdit:focus { border-color: #6cb6e8; }
+QLineEdit:focus, QComboBox:focus, QListWidget:focus, QTextEdit:focus { border: 2px solid #9ad6ff; }
+QCheckBox:focus { border: 2px solid #9ad6ff; border-radius: 8px; background: #16283a; }
+QSlider:focus { border: 2px solid #9ad6ff; border-radius: 8px; background: #16283a; }
 QTextEdit { font-size: 10.5pt; }
 QListWidget::item { padding: 8px; border-radius: 8px; }
 QListWidget::item:hover { background: #16283a; }
@@ -87,6 +94,7 @@ def page(title: str, subtitle: str):
     layout.addSpacing(4)
 
     scroll = QScrollArea()
+    scroll.setAccessibleName(f"{title} page")
     scroll.setWidgetResizable(True)
     scroll.setFrameShape(QFrame.Shape.NoFrame)
     scroll.setWidget(content)
@@ -140,7 +148,8 @@ def tile(title: str, description: str, handler, object_name: str = "Tile") -> QP
 
 
 def action_button(text: str, handler, primary: bool = False, height: int = 48) -> QPushButton:
-    btn = QPushButton(text)
+    # "&" is a mnemonic in button text, so "Tutorial & help" would lose it on screen.
+    btn = QPushButton(text.replace("&", "&&"))
     if primary:
         btn.setObjectName("Primary")
     btn.setAccessibleName(text)

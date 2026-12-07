@@ -6,9 +6,12 @@ import os
 import shutil
 import tempfile
 
-from PyQt6.QtCore import QTimer
-from PyQt6.QtGui import QCursor
+from typing import List
+
+from PyQt6.QtCore import QPoint, QTimer
 from PyQt6.QtWidgets import QApplication, QMessageBox
+
+from nexus_hybrid.platforms.base import WindowRef
 
 
 class ReadingMixin:
@@ -99,37 +102,132 @@ class ReadingMixin:
         self._update_reader_status()
         self._update_reader_message(message)
 
+    # ---------- OCR of one window the user picks ----------
+    def refresh_ocr_windows(self) -> List[WindowRef]:
+        """List the other apps' windows; NEXUS's own can never be chosen."""
+        windows: List[WindowRef] = []
+        if self.adapter is not None:
+            try:
+                windows = self.adapter.list_windows()
+            except Exception as exc:
+                self.bus.publish("windows.error", {"error": str(exc)})
+        own = os.getpid()
+        self.ocr_windows = [
+            w for w in windows if (w.title or "").strip() and int(getattr(w, "pid", 0) or 0) != own
+        ]
+        combo = getattr(self, "ocr_window_combo", None)
+        if combo is not None:
+            chosen = combo.currentText()
+            combo.blockSignals(True)
+            combo.clear()
+            combo.addItems([w.title for w in self.ocr_windows])
+            combo.blockSignals(False)
+            if combo.count():
+                index = combo.findText(chosen) if chosen else 0
+                combo.setCurrentIndex(index if index >= 0 else 0)
+        status = getattr(self, "ocr_status", None)
+        if status is not None:
+            status.setText(
+                f"{len(self.ocr_windows)} other windows to choose from."
+                if self.ocr_windows
+                else "No other window is open. Open the program you want, then refresh this list."
+            )
+        self.bus.publish("windows.listed", {"count": len(self.ocr_windows)})
+        return self.ocr_windows
+
+    def _chosen_ocr_window(self):
+        combo = getattr(self, "ocr_window_combo", None)
+        index = combo.currentIndex() if combo is not None else -1
+        windows = getattr(self, "ocr_windows", [])
+        if 0 <= index < len(windows):
+            return windows[index]
+        return None
+
+    def _grab_window(self, window: WindowRef):
+        """Photograph only that window, never the desktop around it."""
+        if self.adapter is not None:
+            try:
+                self.adapter.activate_window(window)  # so an overlap is not photographed instead
+            except Exception:
+                pass
+        QApplication.processEvents()
+
+        screen = QApplication.primaryScreen()
+        window_id = int(getattr(window, "window_id", 0) or 0)
+        if window_id and screen is not None:
+            pixmap = screen.grabWindow(window_id)
+            if not pixmap.isNull():
+                return pixmap
+
+        rect = None
+        if self.adapter is not None and hasattr(self.adapter, "window_rect"):
+            try:
+                rect = self.adapter.window_rect(window)
+            except Exception:
+                rect = None
+        if rect:
+            x, y, width, height = rect
+            target = QApplication.screenAt(QPoint(int(x), int(y))) or QApplication.primaryScreen()
+            if target is not None:
+                scale = float(target.devicePixelRatio() or 1.0)
+                return target.grabWindow(
+                    0,
+                    int(x / scale),
+                    int(y / scale),
+                    int(width / scale),
+                    int(height / scale),
+                )
+        return None
+
     def read_screen(self) -> None:
-        """Read the screen in front with Tesseract, then steer through the text."""
+        """Read the window picked in the list with Tesseract, then steer through it."""
+        window = self._chosen_ocr_window()
+        if window is None:
+            self.refresh_ocr_windows()
+            window = self._chosen_ocr_window()
+        if window is None:
+            message = "Pick a window to read first. NEXUS's own window is never read."
+            self._clear_reading(message)
+            self._speak(message)
+            return
+        if not getattr(self.adapter, "can_capture_window", False):
+            message = (
+                "Reading one window is only wired up on Windows so far, so the old text was cleared."
+            )
+            self._clear_reading(message)
+            self._speak(message)
+            return
         if shutil.which("tesseract") is None:
             message = (
-                "Reading the screen needs Tesseract OCR. Install it from the External tools page. "
+                "Reading a window needs Tesseract OCR. Install it from the External tools page. "
                 "The old text was cleared."
             )
             self._clear_reading(message)
             self._speak(message)
             return
-        screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
-        if screen is None:
-            self._speak("I could not find a screen to read.")
+        self.banner.setText(f"Reading {window.title}...")
+        pixmap = self._grab_window(window)
+        if pixmap is None or pixmap.isNull() or pixmap.width() < 8 or pixmap.height() < 8:
+            message = f"Nothing was recognised in {window.title}, so the old text was cleared."
+            self._clear_reading(message)
+            self._speak(message)
             return
         path = ""
         try:
-            handle, path = tempfile.mkstemp(prefix="nexus_screen_", suffix=".png")
+            handle, path = tempfile.mkstemp(prefix="nexus_window_", suffix=".png")
             os.close(handle)
-            pixmap = screen.grabWindow(0)
-            if pixmap.isNull() or not pixmap.save(path, "PNG"):
-                raise RuntimeError("the screen could not be captured")
+            if not pixmap.save(path, "PNG"):
+                raise RuntimeError("the window could not be photographed")
             from nexus_hybrid.core.integrations import run_command
 
             code, out = run_command(["tesseract", path, "stdout"], timeout_s=60)
             text = (out or "").strip()
             if code != 0 or not text:
-                raise RuntimeError("nothing on this screen could be recognised")
+                raise RuntimeError("nothing in that window could be recognised")
         except Exception as exc:
-            message = f"Nothing was recognised on the screen, so the old text was cleared. ({exc})"
+            message = f"Nothing was recognised in {window.title}, so the old text was cleared. ({exc})"
             self._clear_reading(message)
-            self._speak("Nothing was recognised on the screen. The old text was cleared.")
+            self._speak("Nothing was recognised in that window. The old text was cleared.")
             return
         finally:
             if path:
@@ -139,9 +237,9 @@ class ReadingMixin:
                     pass
         self.read_view.setPlainText(text)
         self._load_reading(text)
-        self._speak("Here is what is on the screen. " + self.reader.current_sentence())
+        self._speak(f"Here is what is in {window.title}. " + self.reader.current_sentence())
         self._goto("read", announce=False)  # the text starts speaking; do not talk over it
-        self.bus.publish("screen.read", {"chars": len(text)})
+        self.bus.publish("window.read", {"chars": len(text), "window": window.title})
 
     def _update_reader_message(self, message: str) -> None:
         label = getattr(self, "read_position", None)

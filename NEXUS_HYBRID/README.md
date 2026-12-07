@@ -12,7 +12,7 @@ the system instead of asking the person to adapt to it.
 | **Hands-free input** | Click for me (five hover gestures), big keyboard, navigation keys, one-key scanning, phrase board, voice commands, eye/head-tracker bridge. |
 | **Apps & windows** | Every installed app (Windows Start Menu, macOS Applications, Linux .desktop), every open window, read aloud or launch. |
 | **Web & browsing** | Type an address or search in your own browser, six quick links, and saved sites you can open with one press. |
-| **Read aloud** | Speaks copied text one sentence at a time (next / repeat / previous), reads the app in front and reads the screen with OCR. |
+| **Read aloud** | Speaks copied text one sentence at a time (next / repeat / previous), reads the app in front, and reads a window you pick with OCR. |
 | **Display & comfort** | Profiles, large text, high contrast, calm colours, dyslexia font, focus mode, reduce animation, OS guide. |
 | **External tools** | Detects optional programs (OCR, offline speech, screen readers, remappers) and runs OCR actions. |
 | **Tutorial & help** | Step-by-step walkthrough, panic lock, log, self-test and credits. |
@@ -29,7 +29,10 @@ the system instead of asking the person to adapt to it.
 * **Navigation keys** - a floating, non-focus-stealing bar with Tab, Shift+Tab, Enter,
   Space, Escape and arrows for any program that is hard to click.
 * **One-key scanning** - a full-screen grid that walks itself; Space/Enter picks, arrows
-  move by hand, Escape cancels, and each choice is announced to a screen reader.
+  move by hand, Escape cancels, and each choice is announced to a screen reader. Pick
+  **Scan the app in front** and the same grid walks the buttons of the last app you were in
+  (Word's Save, a browser's Back); the press goes through the system accessibility API, so
+  the grid can close before it lands.
 * **Phrase board** - one press types a whole sentence ("Yes", "I need a break", ...) into the
   app you were using. Add your own phrases; the same wording works as a spoken voice phrase.
 * **Voice commands** - press, speak, release, or press F10. Commands: `open <app>`,
@@ -131,14 +134,17 @@ Details and the licensing/why list: `docs/INTEGRATIONS.md`.
 
 * Not a replacement for NVDA, JAWS, VoiceOver or Orca; use them together.
 * "Read the app in front" only sees controls another app exposes to the OS accessibility
-  API. Many apps expose little or nothing.
+  API. Many apps expose little or nothing. Scanning another app's buttons uses the same
+  route, so it too stops at apps that hide their controls; it is implemented on Windows
+  (UI Automation) and refuses cleanly elsewhere.
 * Built-in camera eye tracking is **not** implemented; the gaze bridge expects a tracker
   program. Camera tracking would need OpenCV/OpenFace and calibration, and is not shipped.
 * Window switching uses each system's own accessibility API: UI Automation on Windows,
   AX + CoreGraphics on macOS, AT-SPI on Linux. Linux falls back to `wmctrl` when a toolkit
   exposes no raise action, and some Wayland desktops refuse these requests.
-* Screen reading photographs the screen and runs Tesseract on it, so it misses text that is
-  not visible, and needs Tesseract installed.
+* Window reading photographs only the window you pick and runs Tesseract on it, so it misses
+  text that is scrolled out of view, and needs Tesseract installed. NEXUS's own windows are
+  never offered in that list.
 * The packaged build is unsigned: Windows SmartScreen and macOS Gatekeeper will warn about
   it until someone signs it.
 * Voice commands use an external speech engine when one is installed; without one, F10 opens an

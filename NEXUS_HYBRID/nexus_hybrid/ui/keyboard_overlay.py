@@ -18,6 +18,17 @@ KeySpec = Tuple[str, str, str, int]  # label, kind ("char"|"special"), value, sp
 
 COLUMNS = 12
 
+# Symbols alone are read as punctuation, so name them for a screen reader.
+SPOKEN = {
+    "⌫": "Backspace",
+    "←": "Left arrow",
+    "→": "Right arrow",
+    "↑": "Up arrow",
+    "↓": "Down arrow",
+    "Esc": "Escape",
+    "Close": "Close the keyboard",
+}
+
 ROWS: List[List[KeySpec]] = [
     [(d, "char", d, 1) for d in "1234567890"] + [("⌫", "special", "backspace", 2)],
     [(c, "char", c, 1) for c in "qwertyuiop"] + [("Enter", "special", "enter", 2)],
@@ -59,6 +70,7 @@ class BigKeyboard(HelperWindow):
             col = 0
             for label, kind, value, span in row:
                 btn = QPushButton(label)
+                btn.setAccessibleName(SPOKEN.get(label, label))
                 btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
                 btn.setMinimumHeight(54)
                 if kind == "char" and len(value) == 1 and value.isalpha():

@@ -101,6 +101,13 @@ def build_input_page(win):
     col_row.addWidget(win.scan_columns)
     col_row.addStretch(1)
     layout.addLayout(col_row)
+    hint(
+        layout,
+        "The grid can also walk another app's own buttons - Word's Save, a browser's Back. "
+        "Choose 'Scan the app in front': its controls are read first, so Space then presses the "
+        "highlighted one through the system's accessibility API, not the mouse. Press Escape in "
+        "the grid to go back, and open the program once before scanning so it is the app I remember.",
+    )
 
     section(layout, "4. Phrase board")
     hint(

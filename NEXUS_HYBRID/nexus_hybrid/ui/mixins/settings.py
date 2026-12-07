@@ -127,6 +127,16 @@ class SettingsMixin:
                 "\nQLabel#TileTitle { font-size: 18pt; }"
                 "\nQLabel#TileDetail { font-size: 11.5pt; }"
                 "\nQPushButton { padding: 13px 15px; }"
+                # These carry their own fixed sizes, so "larger text" must lift them too.
+                "\nQPushButton#Nav { font-size: 14pt; padding: 13px 16px; }"
+                "\nQPushButton#Phrase { font-size: 15pt; }"
+                "\nQLabel#Brand { font-size: 24px; }"
+                "\nQLabel#Sub { font-size: 11px; }"
+                "\nQLabel#SideLabel { font-size: 11px; }"
+                "\nQLabel#Heading { font-size: 32px; }"
+                "\nQLabel#Section { font-size: 17px; }"
+                "\nQLabel#Banner { font-size: 15px; }"
+                "\nQLabel#Muted { font-size: 14pt; }"
             )
         if contrast:
             style += (

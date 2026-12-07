@@ -51,6 +51,17 @@ class VoiceMixin:
     # ---------- the fallback that needs no microphone or engine ----------
     def open_voice_keypad(self) -> None:
         """One-switch command grid, scanned with the same Space/arrow keys as scanning."""
+        # F10 arrives twice when the local shortcut and the global key are both
+        # on; a second full-screen grid would be impossible to close again.
+        if self.command_scan is not None:
+            if self.command_scan.isVisible():
+                self.command_scan.raise_()
+                return
+            self.command_scan.stop()
+            self.command_scan = None
+        if self.scan is not None:
+            self.scan.stop()
+            self.scan = None
         self._goto("input", announce=False)
         self._announce(
             "No speech engine is installed, so here are the commands as buttons. "
@@ -60,7 +71,11 @@ class VoiceMixin:
         self.voice_status.setText(
             "No speech engine found - use the command buttons, or install one from External tools."
         )
-        overlay = ScanOverlay([ScanAction(phrase, label) for label, phrase in VOICE_KEYPAD], self)
+        overlay = ScanOverlay(
+            [ScanAction(phrase, label) for label, phrase in VOICE_KEYPAD],
+            self,
+            title="Voice commands",
+        )
         overlay.chosen.connect(self.run_voice_phrase)
         overlay.cancelled.connect(self._on_command_scan_closed)
         self.command_scan = overlay

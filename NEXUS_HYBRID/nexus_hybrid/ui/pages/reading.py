@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QSlider, QTextEdit
+from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QSlider, QTextEdit
 
 from nexus_hybrid.ui.widgets import action_button, hint, page, section
 
@@ -41,12 +41,28 @@ def build_reading_page(win):
     hint(layout, "One sentence at a time, so nothing runs past you. Repeat as often as you like.")
 
     layout.addWidget(action_button("Read the buttons of the app in front (3 second wait)", win.read_front_app))
-    layout.addWidget(action_button("Read the screen with OCR (needs Tesseract)", win.read_screen))
+
+    section(layout, "Read a window with OCR")
+    ocr_row = QHBoxLayout()
+    win.ocr_window_combo = QComboBox()
+    win.ocr_window_combo.setAccessibleName("Window to read with OCR")
+    win.ocr_window_combo.setPlaceholderText("Refresh the list, then pick a window")
+    ocr_row.addWidget(win.ocr_window_combo, 1)
+    ocr_row.addWidget(action_button("Refresh window list", win.refresh_ocr_windows))
+    layout.addLayout(ocr_row)
+    layout.addWidget(
+        action_button("Read the chosen window with OCR (needs Tesseract)", win.read_screen, True)
+    )
+    win.ocr_status = QLabel("Refresh to list the other windows this computer has open.")
+    win.ocr_status.setObjectName("Muted")
+    win.ocr_status.setWordWrap(True)
+    layout.addWidget(win.ocr_status)
     hint(
         layout,
-        "The front-app button waits 3 seconds, then speaks that window's accessible controls. "
-        "Screen OCR photographs this screen and reads its text; both depend on the other tools being "
-        "installed, and many apps expose little.",
+        "Only the window you pick is photographed, and NEXUS's own window never appears in the list, "
+        "so your other windows are not read by accident. The front-app button speaks a window's "
+        "accessible controls instead. Both depend on the other tools being installed, and many apps "
+        "expose little.",
     )
 
     section(layout, "What was last read")

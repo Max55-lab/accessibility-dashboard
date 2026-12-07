@@ -27,8 +27,9 @@ from nexus_hybrid.core.profiles import DEFAULTS, ProfileStore
 from nexus_hybrid.core.reading import Reader
 from nexus_hybrid.core.speech import SpeechOutput
 from nexus_hybrid.core.tools_registry import ToolStatus
-from nexus_hybrid.platforms.base import WindowRef
+from nexus_hybrid.platforms.base import AccessibleControl, WindowRef
 from nexus_hybrid.platforms.factory import create_adapter
+from nexus_hybrid.ui.a11y import apply_names
 from nexus_hybrid.ui.branding import app_icon
 from nexus_hybrid.ui.dwell_hud import DwellHUD
 from nexus_hybrid.ui.key_bar import KeyBar
@@ -110,9 +111,13 @@ class MainWindow(
         self.key_bar: Optional[KeyBar] = None
         self.scan: Optional[ScanOverlay] = None
         self.command_scan: Optional[ScanOverlay] = None
+        self._scan_controls: List[AccessibleControl] = []
+        self._scan_window: Optional[WindowRef] = None
+        self.front_timer: Optional[QTimer] = None
         self.recorder: Optional[AudioRecorder] = None
         self.apps: List[InstalledApp] = []
         self.windows: List[WindowRef] = []
+        self.ocr_windows: List[WindowRef] = []
         self.tool_status: List[ToolStatus] = []
 
         self.dwell_timer = QTimer(self)
@@ -120,7 +125,9 @@ class MainWindow(
         self.dwell_timer.timeout.connect(self._dwell_tick)
 
         self._build_ui()
+        apply_names(self)  # name every control a screen reader can land on
         self._wire()
+        self._init_front_tracking()  # remember the last app used, for one-key scanning
         self._load_settings()
         self._install_shortcuts()
         self._refresh_status()
@@ -215,6 +222,8 @@ class MainWindow(
         if self.dwell_on:
             self.pointer.stop()
         self.hotkeys.stop()
+        if self.front_timer is not None:
+            self.front_timer.stop()
         if self.gaze.running:
             self.gaze.stop()
         if self.recorder is not None:

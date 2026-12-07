@@ -20,6 +20,16 @@ KEYS = [
     ("↓", "down"),
 ]
 
+# Symbols alone are read as punctuation, so name them for a screen reader.
+SPOKEN = {
+    "⇧ Tab": "Shift Tab",
+    "←": "Left arrow",
+    "→": "Right arrow",
+    "↑": "Up arrow",
+    "↓": "Down arrow",
+    "Esc": "Escape",
+}
+
 
 class KeyBar(HelperWindow):
     """Big keys for moving through any app without touching its UI."""
@@ -39,6 +49,7 @@ class KeyBar(HelperWindow):
         row.setSpacing(6)
         for label, key in KEYS:
             btn = QPushButton(label)
+            btn.setAccessibleName(SPOKEN.get(label, label))
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             btn.setMinimumSize(74, 56)
             btn.clicked.connect(lambda _=False, k=key: self._send(k))
