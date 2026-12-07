@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 APP_STYLE = """
-QMainWindow, QWidget { background: #0b1117; color: #eaf2f9; font-family: 'Segoe UI', Arial; font-size: 11pt; }
+QMainWindow, QWidget { background: #0b1117; color: #eaf2f9; font-family: 'Segoe UI', Arial; font-size: 12pt; }
 QLabel { background: transparent; }
 QFrame#Sidebar { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0a1620, stop:1 #0c1a24);
                  border-right: 1px solid #1d3345; }
@@ -21,11 +21,11 @@ QLabel#Brand { color: #8fd0ff; font-size: 20px; font-weight: 800; letter-spacing
 QLabel#Sub { color: #7f97ab; font-size: 9px; letter-spacing: 2px; }
 QLabel#SideLabel { color: #5f7c92; font-size: 9px; letter-spacing: 2px; font-weight: 700; padding-top: 4px; }
 QFrame#PageHeader { background: #101c26; border: 1px solid #21384b; border-radius: 16px; }
-QLabel#Heading { color: #ffffff; font-size: 25px; font-weight: 700; }
-QLabel#Section { color: #9ddcff; font-size: 13px; font-weight: 700; padding-top: 12px; }
+QLabel#Heading { color: #ffffff; font-size: 28px; font-weight: 700; }
+QLabel#Section { color: #9ddcff; font-size: 14px; font-weight: 700; padding-top: 16px; }
 QLabel#Muted { color: #9fb3c4; }
 QLabel#Banner { background: #0f1d28; border: 1px solid #2b465c; border-radius: 12px;
-                padding: 14px; font-size: 12px; }
+                padding: 16px; font-size: 13px; }
 QPushButton { background: #16242f; color: #eef5fb; border: 1px solid #2b465c; border-radius: 12px;
               padding: 11px 15px; text-align: left; }
 QPushButton:hover { background: #1d3241; border-color: #5ea9e0; }
@@ -44,7 +44,7 @@ QPushButton#Danger QLabel#TileTitle { color: #ffd9e0; }
 QPushButton#Primary { background: #15558a; border-color: #348bd0; font-weight: 700; }
 QPushButton#Primary:hover { background: #1a679f; }
 QPushButton#Danger { background: #5f1f2b; border-color: #b05264; }
-QPushButton#Nav { text-align: left; font-size: 11pt; padding: 11px 14px; border-radius: 10px;
+QPushButton#Nav { text-align: left; font-size: 12pt; padding: 14px 16px; border-radius: 10px;
                   border: 1px solid transparent; background: transparent; }
 QPushButton#Nav:hover { background: #16283a; border-color: #27435a; }
 QPushButton#Nav:checked { background: #17405e; border-color: #3d84b8; color: #ffffff; font-weight: 700; }
@@ -74,13 +74,13 @@ def page(title: str, subtitle: str):
     """A scrolling page with a header card; returns (scroll, layout for the body)."""
     content = QWidget()
     layout = QVBoxLayout(content)
-    layout.setContentsMargins(28, 22, 28, 24)
-    layout.setSpacing(10)
+    layout.setContentsMargins(32, 24, 32, 28)
+    layout.setSpacing(12)
 
     header = QFrame()
     header.setObjectName("PageHeader")
     header_layout = QVBoxLayout(header)
-    header_layout.setContentsMargins(22, 16, 22, 16)
+    header_layout.setContentsMargins(24, 18, 24, 18)
     header_layout.setSpacing(4)
     head = QLabel(title)
     head.setObjectName("Heading")
@@ -153,7 +153,7 @@ def action_button(text: str, handler, primary: bool = False, height: int = 48) -
     if primary:
         btn.setObjectName("Primary")
     btn.setAccessibleName(text)
-    btn.setMinimumHeight(height)
+    btn.setMinimumHeight(height + 4)
     btn.clicked.connect(lambda _=False: handler())
     return btn
 

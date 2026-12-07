@@ -143,7 +143,7 @@ class MainWindow(
 
         sidebar = QFrame()
         sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(240)
+        sidebar.setFixedWidth(272)
         side = QVBoxLayout(sidebar)
         side.setContentsMargins(16, 22, 16, 16)
         side.setSpacing(6)
@@ -161,9 +161,21 @@ class MainWindow(
         nav_label.setObjectName("SideLabel")
         side.addWidget(nav_label)
 
+        NAV_ICONS = {
+            "start": "🏠",
+            "input": "⌨️",
+            "apps": "🗂️",
+            "web": "🌐",
+            "read": "🔊",
+            "display": "🎨",
+            "tools": "🔧",
+            "help": "❓",
+        }
         self.pages = QStackedWidget()
         for key, label, _build in PAGE_BUILDERS:
-            btn = QPushButton(label.replace("&", "&&"))  # a single & is a mnemonic
+            icon = NAV_ICONS.get(key, "")
+            shown = (icon + " " + label) if icon else label
+            btn = QPushButton(shown.replace("&", "&&"))  # a single & is a mnemonic
             btn.setObjectName("Nav")
             btn.setCheckable(True)
             btn.setAccessibleName(f"Go to the {label} page")
