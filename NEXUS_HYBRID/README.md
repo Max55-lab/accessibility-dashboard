@@ -9,8 +9,12 @@ the system instead of asking the person to adapt to it.
 **Download the Windows build:**[NEXUS HYBRID 1.0.0](https://github.com/Max55-lab/accessibility-dashboard/releases/latest)
 - one file, `NEXUS_HYBRID.exe`, nothing to install and no account. The build is unsigned,
 so SmartScreen warns the first time: choose **More info → Run anyway**, or compare the
-SHA-256 published with the release first. macOS and Linux run from source; the steps are
-further down this page.
+SHA-256 published with the release first.
+
+**macOS and Linux builds** are also published: `NEXUS_HYBRID-macos` and
+`NEXUS_HYBRID-linux` (chmod +x, then run; unsigned, so right-click Open on macOS the
+first time). macOS and Linux can still be run from source; the steps are further down
+this page.
 
 ## The seven pages
 
