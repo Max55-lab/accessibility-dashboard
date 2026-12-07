@@ -4,6 +4,14 @@ One desktop app for Windows, macOS and Linux that makes a normal laptop usable w
 effort - no eye tracker, switch box or special keyboard required. It adds helpers on top of
 the system instead of asking the person to adapt to it.
 
+## Get the app
+
+**Download the Windows build:**[NEXUS HYBRID 1.0.0](https://github.com/Max55-lab/accessibility-dashboard/releases/latest)
+- one file, `NEXUS_HYBRID.exe`, nothing to install and no account. The build is unsigned,
+so SmartScreen warns the first time: choose **More info → Run anyway**, or compare the
+SHA-256 published with the release first. macOS and Linux run from source; the steps are
+further down this page.
+
 ## The seven pages
 
 | Page | What it is for |
@@ -44,8 +52,8 @@ the system instead of asking the person to adapt to it.
   `127.0.0.1:8777`. With Click for me on, looking at a spot and waiting clicks it.
 * **Read aloud** - local text-to-speech sentence by sentence, with next, repeat and previous,
   so a long page never runs past you. Also reads the controls of the app in front and, with
-  Tesseract installed, reads the text on the screen itself. Works with NVDA/VoiceOver/Orca
-  rather than replacing them.
+  Tesseract installed, reads one window you pick from a list - never the whole screen, and
+  never NEXUS's own windows. Works with NVDA/VoiceOver/Orca rather than replacing them.
 * **Sound cues** - a short beep when a helper turns on or off, when a dwell click lands and
   when the self-test finishes. Optional, in Display & comfort.
 
