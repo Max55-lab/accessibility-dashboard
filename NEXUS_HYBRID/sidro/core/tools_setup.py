@@ -1,14 +1,12 @@
-"""Locate the optional Tesseract binary Sidro uses for OCR.
+"""Locate the Tesseract binary bundled with Sidro.
 
-Tesseract is expected to be either bundled with the application (build time)
-or already installed on the machine. Nothing is downloaded or installed at
-runtime.
+Tesseract is shipped inside the frozen build at build time. A system install
+on ``PATH`` is also accepted as a fallback. Nothing is downloaded or
+installed at runtime.
 """
 
 from __future__ import annotations
 
-import os
-import platform
 import sys
 from pathlib import Path
 from typing import Optional
@@ -45,33 +43,4 @@ def bundled_tesseract_path() -> Optional[Path]:
         candidate = directory / relative
         if candidate.is_file():
             return candidate
-    return None
-
-
-def tools_root() -> Path:
-    if os.name == "nt":
-        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
-    elif platform.system() == "Darwin":
-        base = Path.home() / "Library" / "Application Support"
-    else:
-        base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share"))
-    return base / "SIDRO" / "tools"
-
-
-def tesseract_dir() -> Path:
-    return tools_root() / "tesseract"
-
-
-def tesseract_path() -> Optional[Path]:
-    """A manually downloaded copy, if one exists."""
-    if os.name == "nt":
-        for relative in (Path("bin") / "tesseract.exe", Path("tesseract.exe")):
-            candidate = tesseract_dir() / relative
-            if candidate.is_file():
-                return candidate
-    else:
-        for relative in (Path("bin") / "tesseract", Path("tesseract")):
-            candidate = tesseract_dir() / relative
-            if candidate.is_file():
-                return candidate
     return None

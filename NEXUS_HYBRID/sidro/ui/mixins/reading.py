@@ -160,8 +160,8 @@ class ReadingMixin:
                 rect = self.adapter.window_rect(window)
             except Exception:
                 rect = None
-        # On Windows grabbing by window id returns a blank image, so grab the
-        # window's rectangle from the desktop instead (activate it first).
+        # Grab the window's rectangle from the desktop (activate it first);
+        # grabbing by window id returns a blank image on Windows.
         if rect:
             x, y, width, height = rect
             target = QApplication.screenAt(QPoint(int(x), int(y))) or QApplication.primaryScreen()

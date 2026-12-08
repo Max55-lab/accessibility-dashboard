@@ -30,30 +30,18 @@ def test_resolve_tesseract_uses_bundled_first(tmp_path, monkeypatch):
     bundled.parent.mkdir(parents=True)
     bundled.write_text("x")
     monkeypatch.setattr("sidro.core.tools_setup.bundled_tesseract_path", lambda: bundled)
-    monkeypatch.setattr("sidro.core.tools_setup.tesseract_path", lambda: None)
     monkeypatch.setattr("shutil.which", lambda name: None)
     assert ocr.resolve_tesseract() == str(bundled)
 
 
-def test_resolve_tesseract_uses_downloaded_when_no_bundle(tmp_path, monkeypatch):
-    downloaded = tmp_path / "tesseract.exe"
-    downloaded.write_text("x")
+def test_resolve_tesseract_uses_path_when_no_bundle(monkeypatch):
     monkeypatch.setattr("sidro.core.tools_setup.bundled_tesseract_path", lambda: None)
-    monkeypatch.setattr("sidro.core.tools_setup.tesseract_path", lambda: downloaded)
-    monkeypatch.setattr("shutil.which", lambda name: None)
-    assert ocr.resolve_tesseract() == str(downloaded)
-
-
-def test_resolve_tesseract_uses_path_when_no_local_copy(monkeypatch):
-    monkeypatch.setattr("sidro.core.tools_setup.bundled_tesseract_path", lambda: None)
-    monkeypatch.setattr("sidro.core.tools_setup.tesseract_path", lambda: None)
     monkeypatch.setattr("shutil.which", lambda name: "C:/fake/tesseract.exe")
     assert ocr.resolve_tesseract() == "C:/fake/tesseract.exe"
 
 
 def test_resolve_tesseract_returns_none_when_nothing_found(monkeypatch):
     monkeypatch.setattr("sidro.core.tools_setup.bundled_tesseract_path", lambda: None)
-    monkeypatch.setattr("sidro.core.tools_setup.tesseract_path", lambda: None)
     monkeypatch.setattr("shutil.which", lambda name: None)
     # Patch the standard locations by monkeypatching Path.is_file via resolve's checks.
     with mock.patch("pathlib.Path.is_file", return_value=False):
@@ -92,7 +80,6 @@ def test_ocr_text_decodes_utf8_and_returns_text(monkeypatch):
 
 def test_ocr_text_returns_error_when_tesseract_missing(monkeypatch):
     monkeypatch.setattr("sidro.core.tools_setup.bundled_tesseract_path", lambda: None)
-    monkeypatch.setattr("sidro.core.tools_setup.tesseract_path", lambda: None)
     monkeypatch.setattr("shutil.which", lambda name: None)
     with mock.patch("pathlib.Path.is_file", return_value=False):
         code, text = ocr.ocr_text("img.png", None, "eng")
