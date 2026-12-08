@@ -1,5 +1,5 @@
 ﻿from __future__ import annotations
-from nexus_hybrid.core.credits import CREDITS
+from sidro.core.credits import CREDITS
 
 
 def test_credits_have_required_fields():

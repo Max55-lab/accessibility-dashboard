@@ -4,7 +4,7 @@ import json
 import socket
 import time
 
-from nexus_hybrid.core.gaze import GazeServer, map_to_screen
+from sidro.core.gaze import GazeServer, map_to_screen
 
 
 def test_map_to_screen_clamps_and_scales():
@@ -76,5 +76,45 @@ def test_second_start_reports_already_running():
         again, msg = server.start()
         assert again is True
         assert "already" in msg.lower()
+    finally:
+        server.stop()
+
+
+def _wait_for(predicate, timeout=5.0):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.02)
+    return predicate()
+
+
+def test_token_must_be_sent_before_coordinates():
+    received = []
+    server = GazeServer(lambda x, y, px: received.append((x, y)), port=0, token="a1b2c3d4")
+    ok, msg = server.start()
+    assert ok, msg
+    try:
+        with socket.create_connection(("127.0.0.1", server.port), timeout=5) as conn:
+            conn.sendall(json.dumps({"token": "a1b2c3d4"}).encode() + b"\n")
+            conn.sendall(json.dumps({"x": 0.5, "y": 0.5}).encode() + b"\n")
+            assert _wait_for(lambda: bool(received))
+        assert received == [(0.5, 0.5)]
+    finally:
+        server.stop()
+
+
+def test_wrong_token_is_rejected_and_the_connection_closed():
+    received = []
+    server = GazeServer(lambda x, y, px: received.append((x, y)), port=0, token="a1b2c3d4")
+    ok, _ = server.start()
+    assert ok
+    try:
+        with socket.create_connection(("127.0.0.1", server.port), timeout=5) as conn:
+            conn.sendall(json.dumps({"token": "nope"}).encode() + b"\n")
+            conn.sendall(json.dumps({"x": 0.9, "y": 0.9}).encode() + b"\n")
+            time.sleep(0.4)
+        assert received == []
+        assert "token" in server.last_error.lower()
     finally:
         server.stop()

@@ -1,4 +1,4 @@
-# NEXUS HYBRID
+# SIDRO
 
 One desktop app for Windows, macOS and Linux that makes a normal laptop usable with less
 effort - no eye tracker, switch box or special keyboard required. It adds helpers on top of
@@ -6,13 +6,13 @@ the system instead of asking the person to adapt to it.
 
 ## Get the app
 
-**Download the Windows build:**[NEXUS HYBRID 1.0.0](https://github.com/Max55-lab/accessibility-dashboard/releases/latest)
-- one file, `NEXUS_HYBRID.exe`, nothing to install and no account. The build is unsigned,
+**Download the Windows build:**[SIDRO 1.0.0](https://github.com/Max55-lab/accessibility-dashboard/releases/latest)
+- one file, `SIDRO.exe`, nothing to install and no account. The build is unsigned,
 so SmartScreen warns the first time: choose **More info → Run anyway**, or compare the
 SHA-256 published with the release first.
 
-**macOS and Linux builds** are also published: `NEXUS_HYBRID-macos` and
-`NEXUS_HYBRID-linux` (chmod +x, then run; unsigned, so right-click Open on macOS the
+**macOS and Linux builds** are also published: `SIDRO-macos` and
+`SIDRO-linux` (chmod +x, then run; unsigned, so right-click Open on macOS the
 first time). macOS and Linux can still be run from source; the steps are further down
 this page.
 
@@ -57,7 +57,7 @@ this page.
 * **Read aloud** - local text-to-speech sentence by sentence, with next, repeat and previous,
   so a long page never runs past you. Also reads the controls of the app in front and, with
   Tesseract installed, reads one window you pick from a list - never the whole screen, and
-  never NEXUS's own windows. Works with NVDA/VoiceOver/Orca rather than replacing them.
+  never SIDRO's own windows. Works with NVDA/VoiceOver/Orca rather than replacing them.
 * **Sound cues** - a short beep when a helper turns on or off, when a dwell click lands and
   when the self-test finishes. Optional, in Display & comfort.
 
@@ -66,7 +66,7 @@ this page.
 ### Windows
 
 ```bat
-RUN_NEXUS_HYBRID_WINDOWS.bat
+RUN_SIDRO_WINDOWS.bat
 ```
 
 ### Linux / macOS
@@ -115,10 +115,10 @@ microphone and the optional speech engine. It only looks - nothing is installed 
 
 ```bash
 python -m pip install pyinstaller
-python -m PyInstaller NEXUS_HYBRID.spec
+python -m PyInstaller SIDRO.spec
 ```
 
-The result is one file, `dist/NEXUS_HYBRID.exe` (or `dist/NEXUS_HYBRID` elsewhere). Build
+The result is one file, `dist/SIDRO.exe` (or `dist/SIDRO` elsewhere). Build
 on the system you want to ship: PyInstaller does not cross-compile, the first start unpacks
 itself for a few seconds, and the build is unsigned unless you sign it yourself.
 
@@ -149,13 +149,12 @@ Details and the licensing/why list: `docs/INTEGRATIONS.md`.
   API. Many apps expose little or nothing. Scanning another app's buttons uses the same
   route, so it too stops at apps that hide their controls; it is implemented on Windows
   (UI Automation) and refuses cleanly elsewhere.
-* Built-in camera eye tracking is **not** implemented; the gaze bridge expects a tracker
-  program. Camera tracking would need OpenCV/OpenFace and calibration, and is not shipped.
+* Built-in camera head tracking **is** shipped (OpenCV + a Haar face detector): open Hands-free input, press **Start camera tracker**, look at the centre of the screen and press **Calibrate**. No extra tracker software is needed. The gaze bridge (TCP/JSON) is still there for external trackers.
 * Window switching uses each system's own accessibility API: UI Automation on Windows,
   AX + CoreGraphics on macOS, AT-SPI on Linux. Linux falls back to `wmctrl` when a toolkit
   exposes no raise action, and some Wayland desktops refuse these requests.
 * Window reading photographs only the window you pick and runs Tesseract on it, so it misses
-  text that is scrolled out of view, and needs Tesseract installed. NEXUS's own windows are
+  text that is scrolled out of view, and needs Tesseract installed. SIDRO's own windows are
   never offered in that list.
 * The packaged build is unsigned: Windows SmartScreen and macOS Gatekeeper will warn about
   it until someone signs it.
@@ -166,26 +165,26 @@ Details and the licensing/why list: `docs/INTEGRATIONS.md`.
 ## Development
 
 ```bash
-python -m py_compile app.py nexus_hybrid/core/*.py nexus_hybrid/platforms/*.py \\
-    nexus_hybrid/ui/*.py nexus_hybrid/ui/pages/*.py nexus_hybrid/ui/mixins/*.py
+python -m py_compile app.py sidro/core/*.py sidro/platforms/*.py \\
+    sidro/ui/*.py sidro/ui/pages/*.py sidro/ui/mixins/*.py
 python -m pytest -q
 ```
 
 Structure:
 
-* `nexus_hybrid/core/` - pure logic: dwell and its gestures, scanning, voice parsing and
+* `sidro/core/` - pure logic: dwell and its gestures, scanning, voice parsing and
   confirmation, phrases, reading, web addresses, gaze bridge and virtual desktop, apps,
   tool registry, profiles, speech, feedback, diagnostics, single instance, launchers.
-* `nexus_hybrid/platforms/` - OS accessibility adapters and window switching.
-* `nexus_hybrid/ui/main_window.py` - the shell: window, sidebar, signals, close.
-* `nexus_hybrid/ui/pages/` - one module per page, in sidebar order (`PAGE_BUILDERS`).
-* `nexus_hybrid/ui/mixins/` - the window's behaviour, one area per module (dwell,
+* `sidro/platforms/` - OS accessibility adapters and window switching.
+* `sidro/ui/main_window.py` - the shell: window, sidebar, signals, close.
+* `sidro/ui/pages/` - one module per page, in sidebar order (`PAGE_BUILDERS`).
+* `sidro/ui/mixins/` - the window's behaviour, one area per module (dwell,
   scanning, voice, gaze, apps, reading, phrases, feedback, health, tools, settings, safety,
   status, keyboard).
 * `.github/workflows/ci.yml` - runs the compile step and the test suite on Windows, macOS and
   Linux with an offscreen Qt platform.
-* `nexus_hybrid/ui/widgets.py` - shared styles and the page/tile/button helpers.
-* `nexus_hybrid/ui/` (other files) - dwell HUD, keyboard, key bar, scanning overlay,
+* `sidro/ui/widgets.py` - shared styles and the page/tile/button helpers.
+* `sidro/ui/` (other files) - dwell HUD, keyboard, key bar, scanning overlay,
   recorder, pointer/hotkey wrapper, icon and animation.
 
 ## Credits

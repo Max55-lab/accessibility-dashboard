@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import os
+import time
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
 def test_sentences_split_and_steer():
-    from nexus_hybrid.core.reading import Reader, split_sentences
+    from sidro.core.reading import Reader, split_sentences
 
     text = "First one. Second one! Third?\n\nFourth sentence here."
     assert split_sentences(text) == ["First one.", "Second one!", "Third?", "Fourth sentence here."]
@@ -24,7 +25,7 @@ def test_sentences_split_and_steer():
 
 
 def test_long_sentence_is_cut_into_readable_pieces():
-    from nexus_hybrid.core.reading import split_sentences
+    from sidro.core.reading import split_sentences
 
     chunks = split_sentences("word " * 200, max_chars=60)
     assert len(chunks) > 1
@@ -32,7 +33,7 @@ def test_long_sentence_is_cut_into_readable_pieces():
 
 
 def test_phrase_board_lists_and_applies_custom_phrases():
-    from nexus_hybrid.core.phrases import DEFAULT_PHRASES, clean_phrase, phrase_labels, phrase_text
+    from sidro.core.phrases import DEFAULT_PHRASES, clean_phrase, phrase_labels, phrase_text
 
     assert clean_phrase("  I   need   water ") == "I need water"
     custom = {"I need water": "Please bring water"}
@@ -46,7 +47,7 @@ def test_phrase_board_lists_and_applies_custom_phrases():
 
 
 def test_custom_voice_phrase_and_confirmation():
-    from nexus_hybrid.core.voice import needs_confirmation, parse_command
+    from sidro.core.voice import needs_confirmation, parse_command
 
     custom = {"I need water": "Please bring me some water"}
     intent = parse_command("I need water", custom)
@@ -62,7 +63,7 @@ def test_custom_voice_phrase_and_confirmation():
 
 
 def test_dwell_gestures_are_unique():
-    from nexus_hybrid.core.dwell import DWELL_GESTURES
+    from sidro.core.dwell import DWELL_GESTURES
 
     assert "right click" in DWELL_GESTURES
     assert "drag" in DWELL_GESTURES
@@ -70,7 +71,7 @@ def test_dwell_gestures_are_unique():
 
 
 def test_web_address_and_search_helpers():
-    from nexus_hybrid.core.web import address_url, search_url
+    from sidro.core.web import address_url, search_url
 
     assert address_url("bbc.co.uk") == "https://bbc.co.uk"
     assert address_url("https://example.com/page?q=1") == "https://example.com/page?q=1"
@@ -121,8 +122,8 @@ def test_dwell_ignores_its_own_synthetic_click():
     """A gesture's own click comes back through the listener and must not re-arm."""
     import time as _time
 
-    from nexus_hybrid.core.dwell import DwellEngine
-    from nexus_hybrid.ui.mixins.dwell import DwellMixin
+    from sidro.core.dwell import DwellEngine
+    from sidro.ui.mixins.dwell import DwellMixin
 
     class Fake(DwellMixin):
         pass
@@ -143,7 +144,7 @@ def test_dwell_ignores_its_own_synthetic_click():
 
 
 def test_diagnostics_report():
-    from nexus_hybrid.core.diagnostics import Check, all_ok, format_report
+    from sidro.core.diagnostics import Check, all_ok, format_report
 
     checks = [Check("A", True, "fine"), Check("B", False, "broken")]
     report = format_report(checks)
@@ -155,7 +156,7 @@ def test_diagnostics_report():
 
 
 def test_virtual_desktop_covers_every_monitor():
-    from nexus_hybrid.core.gaze import virtual_desktop
+    from sidro.core.gaze import virtual_desktop
 
     assert virtual_desktop([(0, 0, 1920, 1080)]) == (0, 0, 1920, 1080)
     assert virtual_desktop([(0, 0, 1920, 1080), (1920, 0, 1280, 1024)]) == (0, 0, 3200, 1080)
@@ -166,7 +167,7 @@ def test_virtual_desktop_covers_every_monitor():
 def test_single_instance_lock(tmp_path, monkeypatch):
     from PyQt6.QtWidgets import QApplication
 
-    import nexus_hybrid.core.single_instance as single
+    import sidro.core.single_instance as single
 
     app = QApplication.instance() or QApplication([])
     assert app is not None
@@ -179,10 +180,10 @@ def test_single_instance_lock(tmp_path, monkeypatch):
 
 
 def _make_window(tmp_path, monkeypatch, settings_json: str):
-    import nexus_hybrid.core.profiles as profiles
+    import sidro.core.profiles as profiles
     from PyQt6.QtWidgets import QApplication
 
-    from nexus_hybrid.ui.main_window import MainWindow
+    from sidro.ui.main_window import MainWindow
 
     settings = tmp_path / "settings.json"
     settings.write_text(settings_json, encoding="utf-8")
@@ -209,7 +210,7 @@ def test_phrase_board_gesture_and_self_test_are_wired(tmp_path, monkeypatch):
 
         win.run_self_test()
         report = win.selftest_view.toPlainText()
-        assert "NEXUS HYBRID self-test" in report
+        assert "SIDRO self-test" in report
         assert "checks passed." in report
     finally:
         win.close()
@@ -217,10 +218,10 @@ def test_phrase_board_gesture_and_self_test_are_wired(tmp_path, monkeypatch):
 
 
 def test_safe_mode_ignores_saved_settings(tmp_path, monkeypatch):
-    import nexus_hybrid.core.profiles as profiles
+    import sidro.core.profiles as profiles
     from PyQt6.QtWidgets import QApplication
 
-    from nexus_hybrid.ui.main_window import MainWindow as Window
+    from sidro.ui.main_window import MainWindow as Window
 
     settings = tmp_path / "settings.json"
     settings.write_text(
@@ -248,13 +249,13 @@ def test_failed_screen_scan_clears_stale_text(tmp_path, monkeypatch):
     try:
         from PyQt6.QtGui import QPixmap
 
-        from nexus_hybrid.platforms.base import WindowRef
+        from sidro.platforms.base import WindowRef
 
         win.read_view.setPlainText("Old screen text. It must not be read again.")
         win._load_reading("Old screen text. It must not be read again.")
         assert win.reader.total == 2
 
-        import nexus_hybrid.ui.mixins.reading as reading
+        import sidro.ui.mixins.reading as reading
 
         win.ocr_windows = [WindowRef("Report - Word", 1, 0, 11)]
         win.ocr_window_combo.addItem("Report - Word")
@@ -262,9 +263,9 @@ def test_failed_screen_scan_clears_stale_text(tmp_path, monkeypatch):
         if win.adapter is not None:
             win.adapter.can_capture_window = True
         win._grab_window = lambda window: QPixmap(320, 240)
-        monkeypatch.setattr(reading.shutil, "which", lambda name: "C:/fake/tesseract.exe")
+        monkeypatch.setattr("sidro.core.ocr.resolve_tesseract", lambda: "C:/fake/tesseract.exe")
         monkeypatch.setattr(
-            "nexus_hybrid.core.integrations.run_command", lambda *a, **k: (0, "")
+            "sidro.core.ocr.ocr_text", lambda *a, **k: (0, "")
         )
         win.read_screen()
 
@@ -279,12 +280,12 @@ def test_failed_screen_scan_clears_stale_text(tmp_path, monkeypatch):
 
 
 def test_window_ocr_reads_only_the_picked_window(tmp_path, monkeypatch):
-    """OCR photographs the chosen window; NEXUS's own windows are never offered."""
+    """OCR photographs the chosen window; SIDRO's own windows are never offered."""
     import os as _os
 
     from PyQt6.QtGui import QPixmap
 
-    from nexus_hybrid.platforms.base import WindowRef
+    from sidro.platforms.base import WindowRef
 
     class FakeAdapter:
         platform_name = "Fake"
@@ -292,7 +293,7 @@ def test_window_ocr_reads_only_the_picked_window(tmp_path, monkeypatch):
 
         def list_windows(self):
             return [
-                WindowRef("NEXUS HYBRID - use this computer with less effort", 1, _os.getpid(), 1),
+                WindowRef("SIDRO - use this computer with less effort", 1, _os.getpid(), 1),
                 WindowRef("Voice commands", 2, _os.getpid(), 2),
                 WindowRef("Personal notes - Word", 3, 999999, 333),
             ]
@@ -319,11 +320,11 @@ def test_window_ocr_reads_only_the_picked_window(tmp_path, monkeypatch):
             return QPixmap(400, 300)
 
         win._grab_window = grab
-        import nexus_hybrid.ui.mixins.reading as reading
+        import sidro.ui.mixins.reading as reading
 
-        monkeypatch.setattr(reading.shutil, "which", lambda name: "C:/fake/tesseract.exe")
+        monkeypatch.setattr("sidro.core.ocr.resolve_tesseract", lambda: "C:/fake/tesseract.exe")
         monkeypatch.setattr(
-            "nexus_hybrid.core.integrations.run_command",
+            "sidro.core.ocr.ocr_text",
             lambda *a, **k: (0, "Quarterly numbers are up. Second sentence follows."),
         )
         win.read_screen()
@@ -338,8 +339,8 @@ def test_window_ocr_reads_only_the_picked_window(tmp_path, monkeypatch):
 
 def test_every_focusable_control_has_a_name(tmp_path, monkeypatch):
     """A keyboard user must never land on a control a screen reader cannot name."""
-    from nexus_hybrid.ui.a11y import accessible_name, unnamed_focusables
-    from nexus_hybrid.ui.pages import PAGE_BUILDERS
+    from sidro.ui.a11y import accessible_name, unnamed_focusables
+    from sidro.ui.pages import PAGE_BUILDERS
 
     app, win = _make_window(tmp_path, monkeypatch, '{"global_shortcuts": false}')
     try:
@@ -362,6 +363,7 @@ def test_every_focusable_control_has_a_name(tmp_path, monkeypatch):
 def test_scan_tiles_are_named_and_take_keyboard_focus(tmp_path, monkeypatch):
     """NVDA reads the highlighted scan choice, so the tile must hold the focus."""
     from PyQt6.QtCore import Qt
+    from PyQt6.QtTest import QTest
 
     app, win = _make_window(tmp_path, monkeypatch, '{"global_shortcuts": false}')
     win.speech.speak = lambda text: None
@@ -378,7 +380,10 @@ def test_scan_tiles_are_named_and_take_keyboard_focus(tmp_path, monkeypatch):
 
         overlay.model.advance()
         overlay._highlight()
-        app.processEvents()
+        deadline = time.time() + 2
+        while time.time() < deadline and overlay.focusWidget() is not overlay._buttons[1]:
+            app.processEvents()
+            QTest.qWait(20)
         assert overlay.focusWidget() is overlay._buttons[1]
         assert overlay._buttons[1].accessibleName().startswith(overlay.actions[1].label)
     finally:
@@ -394,7 +399,7 @@ def test_scan_decides_on_key_press_not_key_release():
     from PyQt6.QtTest import QTest
     from PyQt6.QtWidgets import QApplication
 
-    from nexus_hybrid.ui.scan_overlay import ScanAction, ScanOverlay
+    from sidro.ui.scan_overlay import ScanAction, ScanOverlay
 
     app = QApplication.instance() or QApplication([])
     overlay = ScanOverlay([ScanAction("a", "A"), ScanAction("b", "B")])
@@ -459,8 +464,8 @@ def test_ampersand_is_shown_in_buttons(tmp_path, monkeypatch):
 
 
 def test_control_scan_actions_are_bounded_and_readable():
-    from nexus_hybrid.platforms.base import AccessibleControl
-    from nexus_hybrid.ui.mixins.scanning import ACTION_ROLES, CONTROL_LIMIT, control_scan_actions
+    from sidro.platforms.base import AccessibleControl
+    from sidro.ui.mixins.scanning import ACTION_ROLES, CONTROL_LIMIT, control_scan_actions
 
     assert "Button" in ACTION_ROLES
     assert "Pane" not in ACTION_ROLES
@@ -477,10 +482,10 @@ def test_control_scan_actions_are_bounded_and_readable():
 
 
 def test_one_key_scanning_presses_another_apps_buttons(tmp_path, monkeypatch):
-    """Scanning must reach Word's own controls, not only NEXUS's ten actions."""
+    """Scanning must reach Word's own controls, not only SIDRO's ten actions."""
     from PyQt6.QtTest import QTest
 
-    from nexus_hybrid.platforms.base import AccessibleControl, WindowRef
+    from sidro.platforms.base import AccessibleControl, WindowRef
 
     class FakeAdapter:
         platform_name = "Fake UIA"
@@ -532,13 +537,16 @@ def test_one_key_scanning_presses_another_apps_buttons(tmp_path, monkeypatch):
         assert "Save" in labels and "Zoom level" in labels
         assert "Orphan pane" not in labels  # containers are not pressable
         assert "Grayed out" not in labels  # a disabled control is a dead end
-        assert win.scan.actions[-1].key == "nexus_scan"
+        assert win.scan.actions[-1].key == "sidro_scan"
         assert win.scan.actions[0].hint == "Button"
         assert "Word" in win.scan.heading.text()
         assert fake.reads == 2  # a thin first read is repeated, not trusted
 
         win._on_scan_chosen("ctl:1")
-        QTest.qWait(300)
+        deadline = time.time() + 5
+        while time.time() < deadline and fake.pressed != ["Zoom level"]:
+            app.processEvents()
+            QTest.qWait(50)
         assert fake.pressed == ["Zoom level"]
         assert fake.activated_windows == ["Document1 - Word"]
         assert any("Pressed Zoom level" in text for text in said)
@@ -548,7 +556,7 @@ def test_one_key_scanning_presses_another_apps_buttons(tmp_path, monkeypatch):
 
 
 def test_voice_keypad_and_fallback_self_test(tmp_path, monkeypatch):
-    from nexus_hybrid.core.voice import VOICE_KEYPAD, parse_command
+    from sidro.core.voice import VOICE_KEYPAD, parse_command
 
     assert len(VOICE_KEYPAD) >= 10
     for label, phrase in VOICE_KEYPAD:
@@ -568,10 +576,35 @@ def test_voice_keypad_and_fallback_self_test(tmp_path, monkeypatch):
         win.close()
         app.processEvents()
 
-    from nexus_hybrid.core import diagnostics
+    from sidro.core import diagnostics
 
     monkeypatch.setattr(diagnostics, "available_backends", lambda: [])
     checks = diagnostics.run_checks()
     entry = next(c for c in checks if c.name == "Voice commands")
     assert entry.ok
     assert "keypad" in entry.detail
+
+
+def test_switching_language_rebuilds_the_phrase_board_and_the_keypad(tmp_path, monkeypatch):
+    app, win = _make_window(tmp_path, monkeypatch, '{"global_shortcuts": false}')
+    win.speech.speak = lambda text: None
+    win._announce = lambda text, cue="": None
+    try:
+        win._on_language_changed("Bosnian / Croatian / Serbian (BCS)")
+        phrases = [
+            win.phrase_layout.itemAt(i).widget().text()
+            for i in range(win.phrase_layout.count())
+            if win.phrase_layout.itemAt(i).widget() is not None
+        ]
+        assert "Da" in phrases and "Yes" not in phrases
+        keypad = [
+            win.voice_keypad.itemAt(i).widget().accessibleName()
+            for i in range(win.voice_keypad.count())
+            if win.voice_keypad.itemAt(i).widget() is not None
+        ]
+        assert "Klikni" in keypad
+        assert "BCS is on" in win.language_status.text()
+        assert win.store.data["language"].startswith("Bosnian")
+    finally:
+        win.close()
+        app.processEvents()

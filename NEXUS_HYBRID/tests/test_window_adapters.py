@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from nexus_hybrid.platforms.base import WindowRef
-from nexus_hybrid.platforms.linux import LinuxAdapter, is_task_window
-from nexus_hybrid.platforms.macos import MacOSAdapter, visible_window_rows
+from sidro.platforms.base import WindowRef
+from sidro.platforms.linux import LinuxAdapter, is_task_window
+from sidro.platforms.macos import MacOSAdapter, visible_window_rows
 
 
 def test_macos_rows_keep_only_real_windows():

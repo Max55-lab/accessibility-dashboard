@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from nexus_hybrid.core.scanning import ScanModel
+from sidro.core.scanning import ScanModel
 
 
 def test_scan_wraps_around():

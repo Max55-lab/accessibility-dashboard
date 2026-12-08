@@ -1,5 +1,5 @@
 ﻿from __future__ import annotations
-from nexus_hybrid.platforms.factory import create_adapter
+from sidro.platforms.factory import create_adapter
 
 
 def test_factory_returns_adapter_or_none():

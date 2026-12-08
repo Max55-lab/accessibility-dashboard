@@ -27,7 +27,7 @@ PAGE_WIDGETS = (
 
 
 def test_all_pages_build_and_are_reachable(tmp_path, monkeypatch):
-    import nexus_hybrid.core.profiles as profiles
+    import sidro.core.profiles as profiles
 
     settings = tmp_path / "settings.json"
     settings.write_text('{"global_shortcuts": false}', encoding="utf-8")
@@ -35,7 +35,7 @@ def test_all_pages_build_and_are_reachable(tmp_path, monkeypatch):
 
     from PyQt6.QtWidgets import QApplication, QScrollArea
 
-    from nexus_hybrid.ui.main_window import PAGES, MainWindow
+    from sidro.ui.main_window import PAGES, MainWindow
 
     app = QApplication.instance() or QApplication([])
     win = MainWindow()

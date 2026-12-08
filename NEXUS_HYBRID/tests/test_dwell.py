@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from nexus_hybrid.core.dwell import DwellEngine
+from sidro.core.dwell import DwellEngine
 
 
 class FakeClock:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from nexus_hybrid.core.tools_registry import CATALOG, categories, check, scan
+from sidro.core.tools_registry import CATALOG, categories, check, scan
 
 
 def test_catalog_entries_are_well_formed():

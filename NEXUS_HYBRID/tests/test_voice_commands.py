@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from nexus_hybrid.core.voice import parse_command
+from sidro.core.voice import parse_command
 
 
 def test_stop_phrases():
