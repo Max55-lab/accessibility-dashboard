@@ -8,6 +8,9 @@ jobs:
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: NEXUS_HYBRID
     strategy:
       fail-fast: false
       matrix:
