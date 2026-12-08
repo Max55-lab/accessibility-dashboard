@@ -27,15 +27,15 @@ jobs:
           - os: windows-latest
             req: requirements-windows.txt
             artifact: nexus-hybrid-windows
-            binary: NEXUS_HYBRID.exe
+            binary: SIDRO.exe
           - os: macos-latest
             req: requirements-macos.txt
             artifact: nexus-hybrid-macos
-            binary: NEXUS_HYBRID-macos
+            binary: SIDRO
           - os: ubuntu-latest
             req: requirements-linux.txt
             artifact: nexus-hybrid-linux
-            binary: NEXUS_HYBRID-linux
+            binary: SIDRO
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONUTF8: "1"
@@ -66,7 +66,7 @@ jobs:
         run: python -m pytest -q
 
       - name: Build with PyInstaller
-        run: python -m PyInstaller --clean --noconfirm NEXUS_HYBRID.spec
+        run: python -m PyInstaller --clean --noconfirm SIDRO.spec
 
       - name: Self-test the built binary
         run: ./dist/${{ matrix.binary }} --self-test
@@ -95,7 +95,7 @@ jobs:
 
       - name: Make Unix binaries executable and add checksums
         run: |
-          chmod +x release-assets/NEXUS_HYBRID-macos release-assets/NEXUS_HYBRID-linux 2>/dev/null || true
+          chmod +x release-assets/SIDRO 2>/dev/null || true
           cd release-assets
           for f in *; do
             sha256sum "$f" > "$f.sha256"
@@ -115,14 +115,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: NEXUS HYBRID ${{ steps.tag.outputs.tag }} - one-file builds
+          name: SIDRO ${{ steps.tag.outputs.tag }} - one-file builds
           body: |
             One desktop app for using a computer with less effort. One file per platform, nothing to install.
 
             Downloads:
-            - Windows: NEXUS_HYBRID.exe
-            - macOS: NEXUS_HYBRID-macos (chmod +x, then run; unsigned, so right-click Open the first time)
-            - Linux: NEXUS_HYBRID-linux (chmod +x, then run)
+            - Windows: SIDRO.exe
+            - macOS: SIDRO (chmod +x, then run; unsigned, so right-click Open the first time)
+            - Linux: SIDRO (chmod +x, then run)
 
             Settings are saved to the OS user-data folder. Nothing is sent anywhere: no account, no telemetry, no cloud speech.
 
