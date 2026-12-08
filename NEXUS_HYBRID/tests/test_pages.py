@@ -40,7 +40,7 @@ def test_all_pages_build_and_are_reachable(tmp_path, monkeypatch):
     app = QApplication.instance() or QApplication([])
     win = MainWindow()
     try:
-        assert win.pages.count() == len(PAGES) == 8
+        assert win.pages.count() == len(PAGES) == 9
         for name, index in PAGES.items():
             assert isinstance(win.pages.widget(index), QScrollArea), name
             win._goto(name)

@@ -43,6 +43,7 @@ from sidro.ui.icons import icon
 from sidro.ui.key_bar import KeyBar
 from sidro.ui.keyboard_overlay import BigKeyboard
 from sidro.ui.mixins.apps import AppsMixin
+from sidro.ui.mixins.cognitive import CognitiveMixin
 from sidro.ui.mixins.dwell import DwellMixin
 from sidro.ui.mixins.feedback import FeedbackMixin
 from sidro.ui.mixins.gaze import GazeMixin
@@ -75,6 +76,7 @@ NAV_ICONS = {
 
 class MainWindow(
     AppsMixin,
+    CognitiveMixin,
     DwellMixin,
     FeedbackMixin,
     GazeMixin,
@@ -159,6 +161,7 @@ class MainWindow(
         self._build_ui()
         apply_names(self)  # name every control a screen reader can land on
         self._wire()
+        self._init_cognitive_state()
         self._init_front_tracking()  # remember the last app used, for one-key scanning
         self._load_settings()
         self._apply_camera_settings()
@@ -353,6 +356,7 @@ class MainWindow(
         QShortcut(QKeySequence("F2"), self, activated=self.speak_this_page)
         QShortcut(QKeySequence("F5"), self, activated=self._refresh_status)
         QShortcut(QKeySequence("F10"), self, activated=self.start_voice)
+        QShortcut(QKeySequence("F11"), self, activated=self.toggle_focus_mode)
         QShortcut(QKeySequence("Ctrl+Shift+K"), self, activated=self.open_keyboard)
 
     def _on_event(self, topic: str, payload: object) -> None:

@@ -65,6 +65,7 @@ MENU_LABELS = {
     "Read aloud": "Čitanje naglas",
     "Display & comfort": "Prikaz i udobnost",
     "External tools": "Vanjski alati",
+    "Cognitive support": "Kognitivna podrška",
     "Tutorial & help": "Uputstvo i pomoć",
 }
 
@@ -83,6 +84,10 @@ PAGE_SUBTITLES = {
     "Nothing is installed or started without you.":
         "Opcionalni programi koje ova aplikacija može koristiti - OCR, govor bez interneta, "
         "čitači ekrana i premapiranje tastature. Ništa se ne instalira ni pokreće bez vas.",
+    "Tools for focus, memory and calm computing. ADHD, autism, dyslexia and "
+    "other cognitive differences are supported here. Everything is optional.":
+        "Alati za fokus, pamćenje i mirno računarstvo. ADHD, autizam, disleksija i "
+        "druge kognitivne razlike su podržane ovdje. Sve je opcionalno.",
     "A short walkthrough, honest limits, and the open-source work behind this app.":
         "Kratko uputstvo, iskrena ograničenja i rad otvorenog koda na kojem se zasniva ova aplikacija.",
 }
